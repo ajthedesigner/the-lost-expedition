@@ -1,0 +1,6 @@
+.DS_Store
+node_modules/
+.env*
+
+# Full-size character sources (about 130 MB). The game does not need them: it loads the packed files in assets/explorer.
+design/explorer/

@@ -1,0 +1,6 @@
+// GPU time of a whole frame at points along the bot's run, from GPU timer queries. Low = best of the samples (least disturbed by other apps), mid = median.
+// node tools/perf.mjs [url] [samples]
+import {open} from './gpu.mjs';const g=await open(process.argv[2]),n=+(process.argv[3]||16);let a=0,b=0,k=0;
+for(const t of [1,6,12,17,20,25,31,36,41]){const r=await g.p.evaluate(async([t,n])=>{const G=game;if(G.G.mode!=='play')G.start(true);const i=G.to(t),c=[i.calls,i.triangles],gl=G.r.getContext(),X=gl.getExtension('EXT_disjoint_timer_query_webgl2'),v=[];for(let i=0;i<8;i++)G.render();const c0=performance.now();for(let i=0;i<10;i++)G.render();const cpu=(performance.now()-c0)/10;
+ for(let i=0;i<n;i++){const o=gl.createQuery();gl.beginQuery(X.TIME_ELAPSED_EXT,o);G.render();gl.endQuery(X.TIME_ELAPSED_EXT);gl.flush();while(!gl.getQueryParameter(o,gl.QUERY_RESULT_AVAILABLE))await new Promise(f=>setTimeout(f,2));v.push(gl.getQueryParameter(o,gl.QUERY_RESULT)/1e6)}v.sort((a,b)=>a-b);return [v[0],v[n>>1],...c,cpu]},[t,n]);console.log(`t=${t}`.padEnd(6),'low',r[0].toFixed(1).padStart(5),'mid',r[1].toFixed(1).padStart(5),' cpu',r[4].toFixed(1),r[2]+' calls',(r[3]/1e6).toFixed(2)+' Mtri');a+=r[0];b+=r[1];k++}
+console.log('mean low',(a/k).toFixed(1),'mid',(b/k).toFixed(1));await g.close();

@@ -1,0 +1,4 @@
+// node strips.mjs outdir name:query ...
+import {createRequire} from 'module';const {chromium}=createRequire(process.env.PW+'/')('playwright-core');
+const [,,dir,...jobs]=process.argv;const b=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
+await Promise.all(jobs.map(async j=>{const i=j.indexOf(':'),p=await b.newPage({viewport:{width:1900,height:1300}});p.on('console',m=>m.type()==='error'&&console.log(j,m.text()));p.on('pageerror',e=>console.log(j,'ERR',e.message));await p.goto('http://127.0.0.1:8791/tools/anim.html?'+j.slice(i+1));await p.waitForFunction(()=>document.title==='done',null,{timeout:60000,polling:200}).catch(e=>console.log(j,'timeout'));await p.locator('body>canvas').screenshot({path:`${dir}/${j.slice(0,i)}.png`});await p.close()}));await b.close();

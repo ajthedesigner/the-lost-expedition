@@ -1,0 +1,36 @@
+// Random and hostile input from hundreds of places on the course, checked every physics step. node tools/fuzz.mjs [episodes] [seed] [seconds]
+// Every complaint prints its episode number; ONE=<episode> replays just that one with a trace of the last second before the complaint.
+import { buildLevel, Player, Bot } from './lib.mjs';
+const N = +process.argv[2] || 600, S0 = +process.argv[3] || 1, SEC = +process.argv[4] || 9, ONE = process.env.ONE, L = buildLevel(), W = L.world, dt = 1 / 120, bad = {}, stats = { steps: 0, dead: 0, states: {} };
+const DIRS = [...Array(8)].map((_, i) => [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)]), LIMIT = { vault: .6, mantle: .7, exit: .8, plant: .2, wallrun: 2, zip: 9, air: 5.5 };
+// starts: everywhere the bot goes (with its state and speed), and every solid top that a body fits on
+const starts = []; { const p = new Player(L), b = new Bot(), i = {}; L.zip.locked = true; for (let t = 0; t < 60 && b.i < b.route.length; t += dt) { b.drive(p, dt, i); p.update(dt, i); p.events.length = 0; if (b.route[b.i - 1]?.[3] === 'idol') L.zip.locked = false; if (Math.round(t / dt) % 30 === 0) starts.push({ p: p.p.clone(), v: p.v.clone(), yaw: p.yaw, zipped: p.zipped }); } }
+for (const s of W.shapes) if (s.kind !== 'deco' && s.type === 'box') { const g = W.support(s.x, s.z, s.y1 + .1); if (g.shape === s && W.free(s.x, s.y1, s.z, .32, 1.6)) starts.push({ p: starts[0].p.clone().set(s.x, s.y1, s.z), yaw: Math.PI, zipped: s.x > 25 }); }
+/** How deep the body axis is inside something solid. */
+export const inside = (p, h = 1.5) => { let m = 0, w = null; for (const s of W.near(p.x, p.z)) { if (s.ghost || p.y + .55 >= s.y1 || p.y + h <= s.y0) continue; let d = 0; if (s.type === 'box') { const x = p.x - s.x, z = p.z - s.z; d = Math.min(s.hx - Math.abs(x * s.cos - z * s.sin), s.hz - Math.abs(x * s.sin + z * s.cos)); } else if (s.type === 'cyl') d = s.r - Math.hypot(p.x - s.x, p.z - s.z); if (d > m) { m = d; w = s; } } return [m, w]; };
+const R0 = sd => () => (sd = sd * 16807 % 2147483647) / 2147483647;
+function episode(n) {
+  const R = R0(1 + (n + S0 * 7919) * 48271 % 2147483646), s = starts[Math.floor(R() * starts.length)], p = new Player(L), inp = { wx: 0, wz: 0, mx: 0, my: 0 }, tr = []; L.zip.locked = R() < .5; p.flow = R(); p.reset(s.p, s.yaw); if (s.v) p.v.copy(s.v); p.zipped = !!s.zipped; p.flow = R();
+  let a = s.yaw, x = 0, z = 0, mag = 1, next = 0, held = 0, sl = 0, still = 0, flips = [], far = 0, prev = p.p.clone(), ps = p.state, seen = {}, hist = [];
+  const mode = Math.floor(R() * 4), rate = [.9, .35, .12, .5][mode]; // 0 long pushes, 1 busy, 2 mashing, 3 mostly down the course
+  const say = (k, d = '') => { if (seen[k]) return; seen[k] = 1; (bad[k] ||= []).push(n); (bad[k].eg ||= []).push(`#${n} ${d} ${p.prev}>${p.state} t${p.t.toFixed(2)} @${p.p.toArray().map(v => v.toFixed(2))} v${p.v.toArray().map(v => v.toFixed(1))} ref ${p.ref?.kind || ''}`); if (ONE) { console.log('!!', k, bad[k].eg.at(-1)); console.log(tr.slice(-120).filter((_, i, l) => i % 6 === 0 || l.length - i < 8).join('\n')); } };
+  for (let t = 0; t < SEC && !p.dead; t += dt) {
+    if ((next -= dt) < 0) { next = rate * (.3 + R() * 1.4); a = mode === 3 ? Math.PI + (R() - .5) * 1.6 : R() < .3 ? a + Math.PI : R() * 6.283; mag = R() < .12 ? 0 : R() < .2 ? .4 : 1; }
+    inp.wx = Math.sin(a) * mag; inp.wz = Math.cos(a) * mag; inp.my = -Math.cos(a) * mag * (mode === 3 ? 1 : 1); inp.mx = Math.sin(a) * mag; held -= dt; sl -= dt; inp.jumpPressed = R() < dt * [1.2, 2.5, 7, 1.6][mode]; if (inp.jumpPressed) held = R() * .5; inp.slidePressed = R() < dt * [.5, 1, 3, .5][mode]; if (inp.slidePressed) sl = R() * .8; inp.jumpHeld = held > 0; inp.slideHeld = sl > 0;
+    prev.copy(p.p); const st = p.state, vx = p.v.x, vy = p.v.y, vz = p.v.z, yaw = p.yaw; p.update(dt, inp); p.events.length = 0; stats.steps++; stats.states[p.state] = (stats.states[p.state] || 0) + 1;
+    if (ONE) tr.push(`${t.toFixed(3)} ${p.state.padEnd(7)} ${p.p.toArray().map(v => v.toFixed(3))} v ${p.v.toArray().map(v => v.toFixed(2))} yaw ${p.yaw.toFixed(2)} w ${inp.wx.toFixed(2)},${inp.wz.toFixed(2)}${inp.jumpPressed ? ' J' : ''}${inp.slidePressed ? ' S' : ''}`);
+    if (![p.p.x, p.p.y, p.p.z, p.v.x, p.v.y, p.v.z, p.yaw, p.flow, p.score, p.up.x, p.up.y].every(Number.isFinite)) { say('NaN'); break; }
+    const step = p.p.distanceTo(prev), ok = Math.max(.12, p.v.length() * dt * 1.6, Math.hypot(vx, vy, vz) * dt * 1.6); const up = p.p.y - prev.y; const grab = st !== p.state && ['hang', 'swing', 'climb', 'zip', 'mantle'].some(k => k === st || k === p.state) ? 1.5 : st === 'swing' || st === 'climb' || st === 'zip' ? .5 : st === 'ground' || st === 'slide' || p.state === 'slide' ? .5 : .4; // the animator hides a snap this big
+    if (step > ok + grab) say(`pop ${st}>${p.state}`, `${step.toFixed(2)} m`); if (st === 'ground' && p.state === 'ground' && up > .62) say('step up too high', up.toFixed(2));
+    const [d, w] = inside(p.p, ['slide'].includes(p.state) ? .7 : 1.5); if (d > .12 && !['vault', 'mantle', 'exit', 'climb'].includes(p.state)) say(`inside ${w.kind} in ${p.state}`, d.toFixed(2)); if (['vault', 'mantle'].includes(p.state) && d > .45) say(`through ${w.kind} in ${p.state}`, d.toFixed(2));
+    if (p.p.y < W.height(p.p.x, p.p.z) - 1 && !p.dead) say(`under the ground in ${p.state}`, (W.height(p.p.x, p.p.z) - p.p.y).toFixed(2));
+    if (p.t > (LIMIT[p.state] || 99)) say('state timeout ' + p.state, p.t.toFixed(2)); if (p.v.length() > 40) say('too fast', p.v.length().toFixed(1)); if (Math.abs(p.yaw - yaw) > 1.2 && !['air', 'plant'].includes(p.state) && st === p.state) say('yaw snap in ' + p.state, (p.yaw - yaw).toFixed(2));
+    if (p.state !== st) { hist.push(t); while (hist[0] < t - 1) hist.shift(); if (hist.length > 14) say('state flicker', hist.length + ' changes in 1 s'); }
+  }
+  if (p.dead) { stats.dead++; return; }
+  // trapped? hold each direction in turn, with and without jumping; at least one must get her out of a 1.2 m circle
+  if (n % 3 === 0 || ONE) { const o = p.p.clone(), snap = { ...p }, V3 = k => p[k]?.clone?.(); let out = 0; for (const j of [0, 1]) for (const [dx, dz] of DIRS) { if (out > 1.2) break; const q = new Player(L); q.reset(o, p.yaw); q.zipped = p.zipped; q.score = 0; for (let t = 0; t < 1.6 && !q.dead; t += dt) { q.update(dt, { wx: dx, wz: dz, mx: dx, my: -dz, jumpPressed: !!j && Math.round(t / dt) % 60 === 5, jumpHeld: !!j, slidePressed: false, slideHeld: false }); q.events.length = 0; out = Math.max(out, q.dead ? 9 : q.p.distanceTo(o)); } } if (out < 1.2) say('trapped', out.toFixed(2)); }
+}
+if (ONE) episode(+ONE); else for (let n = 0; n < N; n++) episode(n);
+console.log(`${ONE ? 1 : N} episodes, ${(stats.steps / 120 / 60).toFixed(0)} min of play, ${stats.dead} ended in a fall; states ${Object.keys(stats.states).length}: ${Object.entries(stats.states).map(([k, v]) => k + ' ' + (v / stats.steps * 100).toFixed(1) + '%').join(', ')}`);
+if (!ONE) for (const [k, v] of Object.entries(bad).sort((a, b) => b[1].length - a[1].length)) console.log(String(v.length).padStart(4), k, '\n       ' + v.eg.slice(0, 3).join('\n       ')); if (!Object.keys(bad).length) console.log('ok   nothing found'); process.exitCode = Object.keys(bad).length ? 1 : 0;

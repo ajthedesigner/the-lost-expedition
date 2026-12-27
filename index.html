@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Lost Expedition</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="A parkour run through a jungle ruin: climb the Old Giant, swing the gorge, take the Sun Idol.">
+<meta name="theme-color" content="#0a1f1b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a1f1b'/%3E%3Cpath d='M3 9h19l7 7-7 7H3z' fill='%23f4a62a'/%3E%3Ccircle cx='9' cy='16' r='2.200' fill='%230a1f1b'/%3E%3C/svg%3E">
+<link rel="preload" as="image" type="image/webp" href="assets/loading.webp">
+<link rel="preload" as="font" type="font/woff2" href="assets/display.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body class="loading">
+<canvas id="c" tabindex="0" aria-label="The Lost Expedition game view"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div class="clock"><div class="time" id="time">0:00.0</div><div class="split" id="split"></div></div>
+  <div class="haul">
+    <span class="seeds"><svg viewBox="0 0 24 24"><g fill="#ffae1f"><path d="M12 0l2.2 5.2h-4.4zM12 24l2.2-5.2h-4.4zM0 12l5.2 2.2V9.8zM24 12l-5.200 2.200V9.8zM3.500 3.500l5.200 2.100-3.100 3.100zM20.500 20.500l-5.200-2.100 3.100-3.100zM20.500 3.500l-2.100 5.200-3.100-3.100zM3.500 20.500l2.100-5.200 3.100 3.100z"/><circle cx="12" cy="12" r="6"/></g><circle cx="12" cy="12" r="3.400" fill="#ffe08a"/></svg><b id="seeds">0</b></span>
+    <span class="masks" id="masks"></span>
+  </div>
+  <div class="flow" id="flow">
+    <div class="mult" id="mult">x1</div>
+    <div class="gauge"><div class="score"><b id="score">0</b><i id="combo"></i></div>
+    <svg viewBox="0 0 330 24" preserveAspectRatio="none"><defs><clipPath id="steps"><path d="M6 0H69L63 24H0zM75 0H141L135 24H69zM147 0H220L214 24H141zM226 0H299L293 24H220zM305 0H336L330 24H299z"/></clipPath><linearGradient id="fg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="330" y2="0"><stop offset=".45" stop-color="#f4a62a"/><stop offset=".9" stop-color="#ff7a1c"/><stop offset=".9" stop-color="#ffe08a"/></linearGradient></defs><g clip-path="url(#steps)"><path class="bed" d="M0 12H336" pathLength="100"/><path class="fill" id="ribbon" d="M0 12H336" pathLength="100"/></g></svg></div>
+  </div>
+  <div class="tricks" id="tricks"></div>
+  <div class="hint" id="hint"></div>
+  <div class="zone" id="zone"></div>
+</div>
+
+<div id="stick"><i></i></div>
+<button id="t-pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+<div id="touch"><button id="t-slide" aria-label="Slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l7 7 7-7M5 12l7 7 7-7"/></svg>Slide</button><button id="t-jump" aria-label="Jump"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l7-7 7 7M5 12l7-7 7 7"/></svg>Jump</button></div>
+
+<main id="title" class="screen">
+  <h1><span>The Lost</span> <span>Expedition</span></h1>
+  <p class="pitch">Climb the Old Giant, swing the gorge, take the Sun Idol. Follow the macaw.</p>
+  <div class="menu"><button class="go" id="play">Start the run</button><button class="set">Settings</button></div>
+  <dl class="keys">
+    <div><dt>Move</dt><dd><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd></dd></div>
+    <div><dt>Jump, let go, kick off</dt><dd><kbd>Space</kbd></dd></div>
+    <div><dt>Slide, drop</dt><dd><kbd>Shift</kbd></dd></div>
+    <div><dt>Flip</dt><dd><kbd>Space</kbd> in the air</dd></div>
+    <div><dt>Dive roll</dt><dd><kbd>Shift</kbd> in the air</dd></div>
+  </dl>
+  <p class="thumbs">Left thumb runs. Right thumb looks. Two buttons do the rest. Press Jump again in the air to flip.</p>
+  <p class="best" id="best"></p>
+</main>
+
+<div id="pause" class="screen" hidden>
+  <h2>Paused</h2>
+  <div class="menu"><button class="go" id="resume">Keep running</button><button id="check">Last checkpoint</button><button id="again2">Start over</button><button class="set">Settings</button><button id="mute">Sound: on</button></div>
+</div>
+
+<div id="finish" class="screen" hidden>
+  <div class="won"><svg viewBox="-60 -60 120 120" aria-hidden="true"><path d="M0-58L10-40H-10zM0 58L10 40H-10zM-58 0L-40-10V10zM58 0L40-10V10zM41-41L35.400-21.200 21.200-35.400zM41 41L35.400 21.200 21.200 35.400zM-41-41L-35.400-21.200-21.200-35.400zM-41 41L-35.400 21.200-21.200 35.400z"/><circle r="35"/><circle class="in" r="24"/></svg><h2 id="medal">Gold</h2></div>
+  <p class="final" id="ftime"></p>
+  <p class="pitch" id="fnote"></p>
+  <dl class="tally" id="tally"></dl>
+  <div class="menu"><button class="go" id="again">Run it again</button></div>
+</div>
+<div id="settings" class="screen" role="dialog" aria-labelledby="set-h" hidden>
+  <header><h2 id="set-h">Settings</h2><button class="go" id="s-back">Done</button></header>
+  <div class="opts">
+    <div class="opt"><label for="s-look">Look speed</label><input type="range" id="s-look" min="0.3" max="2.5" step="0.1"><output for="s-look"></output></div>
+    <div class="opt"><label for="s-stick">Stick look speed</label><input type="range" id="s-stick" min="0.3" max="2.5" step="0.1"><output for="s-stick"></output></div>
+    <div class="opt"><label for="s-follow">Camera follow</label><input type="range" id="s-follow" min="0" max="2" step="1"><output for="s-follow"></output></div>
+    <div class="opt"><span id="l-invert">Invert up and down</span><button id="s-invert" role="switch" aria-checked="true" aria-labelledby="l-invert"></button></div>
+    <div class="opt"><span id="l-rumble">Rumble</span><button id="s-rumble" role="switch" aria-checked="true" aria-labelledby="l-rumble"></button></div>
+    <div class="opt"><span id="l-sound">Sound</span><button id="s-sound" role="switch" aria-checked="true" aria-labelledby="l-sound"></button></div>
+  </div>
+  <table class="how">
+    <thead><tr><th scope="col">Controls</th><th scope="col" class="kb">Keyboard and mouse</th><th scope="col" class="gp">Gamepad</th><th scope="col" class="th">Touch</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Move</th><td class="kb"><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> or arrows</td><td class="gp">Left stick</td><td class="th">Left thumb, anywhere</td></tr>
+      <tr><th scope="row">Walk, stop at edges</th><td class="kb">Hold <kbd data-k="KeyQ">Q</kbd></td><td class="gp">Stick half way</td><td class="th">Thumb half way</td></tr>
+      <tr><th scope="row">Look</th><td class="kb">Mouse</td><td class="gp">Right stick</td><td class="th">Right thumb</td></tr>
+      <tr><th scope="row">Turn the view forward</th><td class="kb"><kbd data-k="KeyF">F</kbd></td><td class="gp"><kbd>LB</kbd> or press right stick</td><td class="th">Double tap</td></tr>
+      <tr><th scope="row">Jump, let go, kick off</th><td class="kb"><kbd>Space</kbd> or click</td><td class="gp"><kbd>A</kbd></td><td class="th"><kbd>Jump</kbd></td></tr>
+      <tr><th scope="row">Flip</th><td class="kb">Jump again in the air</td><td class="gp"><kbd>A</kbd> in the air</td><td class="th">Jump in the air</td></tr>
+      <tr><th scope="row">Slide, drop, dive</th><td class="kb"><kbd>Shift</kbd> or <kbd data-k="KeyC">C</kbd></td><td class="gp"><kbd>B</kbd> or <kbd>RT</kbd></td><td class="th"><kbd>Slide</kbd></td></tr>
+      <tr><th scope="row">Back to checkpoint</th><td class="kb"><kbd>R</kbd></td><td class="gp"><kbd>Y</kbd></td><td class="th">Pause menu</td></tr>
+      <tr><th scope="row">Pause</th><td class="kb"><kbd>Esc</kbd></td><td class="gp"><kbd>Start</kbd></td><td class="th">Top of the screen</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div id="load">
+  <div class="sun"><svg viewBox="-60 -60 120 120" aria-hidden="true"><g class="rays"></g><circle r="38"/></svg></div>
+  <div class="strip far"></div><div class="strip mid"></div>
+  <div class="strip track"></div>
+  <div class="her"><div><img src="assets/loading.webp" alt=""></div></div>
+  <div class="strip near"></div>
+  <p class="name">The Lost Expedition</p>
+  <div class="meter" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><span>Loading</span><b>0%</b><i><em></em></i></div>
+  <p class="fail"></p>
+</div>
+<script src="src/loading.js"></script>
+<noscript>The Lost Expedition needs JavaScript and WebGL.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

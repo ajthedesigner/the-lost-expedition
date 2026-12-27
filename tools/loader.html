@@ -1,0 +1,32 @@
+<!doctype html><meta charset=utf-8><link rel=icon href="data:,"><style>body{margin:0;background:#e8a23a}canvas{display:block}</style>
+<!-- Makes the loading animation: the game's own controller and motion on a short looping track (vault, slide, somersault), drawn as a back-lit figure.
+     Leaves the sheet in <canvas id=sheet> and the timing in window.info. Saved by tools/loader.mjs. -->
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';import {loadHero,Rig} from '../src/rig.js';import {Animator,Braid} from '../src/animator.js';import {buildLevel} from '../src/level.js';import {World,V} from '../src/collide.js';import {Player} from '../src/controller.js';
+const q=new URLSearchParams(location.search),COLS=12,ROWS=8,N=COLS*ROWS,S=352,BOX=3.6,FLOOR=.26,PRE=2;Math.random=()=>.3;
+// track, in metres from the start of each lap
+const LOG=6.4,LOGR=.46,GATE=16.0,GATEH=1.12,GAP0=25.4,GAP1=28.3;
+const hero=await loadHero('../assets/explorer/');
+function track(D){const L=buildLevel(),lap=z=>(((-z)%D)+D)%D,W=new World((x,z)=>{if(z>4)return 0;const u=lap(z);return u>GAP0&&u<GAP1?-3.4:0});L.world=W;L.bound=()=>[-9,9,-900,30];L.heading=()=>Math.PI;
+ for(let k=0;k<6;k++){const z=-k*D;W.add({type:'cap',kind:'log',a:V(-4,LOGR-.02,z-LOG),b:V(4,LOGR-.02,z-LOG),r:LOGR});W.add({type:'cap',kind:'log',a:V(-4,GATEH+.4,z-GATE),b:V(4,GATEH+.4,z-GATE),r:.4})}return L}
+const mat=new THREE.MeshStandardMaterial({color:'#5d7f78',roughness:.62}),hair=new THREE.MeshStandardMaterial({color:'#5d7f78',roughness:.6});
+function play(D,from,frames,draw){ // runs laps; at lap `from` calls draw N times
+ const L=track(D),pl=new Player(L),rig=new Rig(hero,mat),an=new Animator(rig,L.world),br=new Braid(hair),inp={wx:0,wz:-1,mx:0,my:1};pl.reset(V(0,0,2),Math.PI);const done={};let t=0,lapK=-1,mark=null;const tr=[];
+ let dt=1/120,next=0,k=0;
+ for(let i=0;i<120*60;i++){const s=-pl.p.z,K=Math.floor(s/D),u=s-K*D;if(K!==lapK){lapK=K;an.vk=0;pl.lead=false;if(K===from)mark={t,ph:an.phase,v:pl.speed};if(K===from+1)return{T:t-mark.t,dph:an.phase-mark.ph,v0:mark.v,v1:pl.speed,tr,events:tr};}
+  if(draw&&K===from&&t-mark.t>=next-1e-6&&k<frames.n){draw(k,pl,rig,br);k++;next=k*frames.T/frames.n}
+  const f=n=>{const key=K+n;if(done[key])return false;done[key]=1;return true};inp.jumpPressed=inp.slidePressed=false;inp.jumpHeld=pl.t<.12;inp.slideHeld=u>GATE-3.6&&u<GATE+.3;
+  if(u>GATE-3.6&&u<GATE&&f('s'))inp.slidePressed=true;if(u>GAP0-.75&&u<GAP1&&pl.state==='ground'&&f('j')){inp.jumpPressed=true}if(done[K+'j']&&pl.state==='air'&&pl.t>.13&&f('f'))inp.jumpPressed=true;
+  pl.update(dt,inp);for(const e of pl.events)if(K===from)tr.push([+(u).toFixed(2),e.type,e.name||e.kind||'']);pl.events.length=0;an.update(pl,dt,pl.p);if(draw||q.has('try'))br.update(rig,pl,dt);t+=dt;if(pl.dead)return{dead:u}}
+ return{stuck:pl.p.z}}
+// a lap length that brings her back to the same foot
+let best=null;for(let D=+(q.get('d')||33.6);D<37.6;D+=.17){const r=play(D,PRE);if(!r.T)continue;const w=Math.abs(r.dph-Math.round(r.dph));if(!best||w<best.w)best={D,w,...r}}
+console.log(JSON.stringify({D:best.D,off:best.w,T:best.T,v:[best.v0,best.v1],ev:best.tr}));
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});R.setPixelRatio(1);R.setSize(S*2,S*2);R.setClearColor(0,0);R.toneMapping=THREE.NoToneMapping;
+const cam=new THREE.OrthographicCamera(-BOX/2,BOX/2,BOX-FLOOR,-FLOOR,.1,40),sheet=document.createElement('canvas');sheet.id='sheet';sheet.width=S*COLS;sheet.height=S*ROWS;const c=sheet.getContext('2d');c.imageSmoothingQuality='high';document.body.append(sheet);
+play(best.D,PRE,{n:N,T:best.T},(k,pl,rig,br)=>{const z0=-(PRE+k/N)*best.D;const s=new THREE.Scene();s.add(rig.root,br.mesh,new THREE.HemisphereLight('#3f7a74','#0d3133',1.0));
+ for(const[x,y,z,col,i]of[[-3,1.6,-2.2,'#ffc45e',16],[-3,2.4,2.0,'#ff9a3c',9]]){const l=new THREE.DirectionalLight(col,i);l.position.set(x,y,z);s.add(l)}
+ cam.position.set(12,0,z0);cam.lookAt(0,0,z0);cam.position.y=0;cam.updateMatrixWorld();R.render(s,cam);c.drawImage(R.domElement,(k%COLS)*S,Math.floor(k/COLS)*S,S,S)});
+window.info={lap:+best.D.toFixed(3),time:+best.T.toFixed(3),cols:COLS,rows:ROWS,box:BOX,floor:FLOOR,log:[LOG,LOGR],gate:[GATE,GATEH],gap:[GAP0,GAP1]};document.title='done';
+</script>

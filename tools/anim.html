@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><link rel=icon href="data:,"><style>body{margin:0;background:#cfe0c8}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
+<script type="module">
+// Film strips of the bot playing the real course: ?from=sec&to=sec&n=frames&cam=side|back|tq
+import * as THREE from 'three';import {loadHero,Rig} from '../src/rig.js';import {Animator,Braid} from '../src/animator.js';import {buildLevel} from '../src/level.js';import {Player} from '../src/controller.js';import {Bot} from '../src/bot.js';
+const q=new URLSearchParams(location.search),from=+q.get('from')||0,to=+q.get('to')||1,n=+q.get('n')||12,cols=+q.get('cols')||6,cam_=q.get('cam')||'side',W=300,H=300,D=+q.get('d')||6;
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setPixelRatio(1);r.toneMapping=THREE.ACESFilmicToneMapping;
+const s=new THREE.Scene();s.background=new THREE.Color('#cfe0c8');s.add(new THREE.HemisphereLight('#dff3ff','#7d8f5c',1.8));const l=new THREE.DirectionalLight('#fff0cc',3);l.position.set(2.5,4,3);s.add(l);
+const L=buildLevel(),pl=new Player(L),bot=new Bot(),inp={wx:0,wz:0,mx:0,my:0},h=await loadHero('../assets/explorer/'),m=new THREE.MeshStandardMaterial({map:h.maps.map,normalMap:h.maps.normalMap,roughness:.75}),rig=new Rig(h,m),an=new Animator(rig,L.world),sc=new Braid(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.6}));s.add(rig.root,sc.mesh);
+const g=new THREE.MeshStandardMaterial({color:'#a9b59a',transparent:true,opacity:.55});for(const b of L.boxes){const k=new THREE.Mesh(new THREE.BoxGeometry(b.hx*2,b.hy*2,b.hz*2),g);k.position.set(b.x,b.y,b.z);k.rotation.y=b.yaw||0;s.add(k)}
+for(const c of L.trunks){const k=new THREE.Mesh(new THREE.CylinderGeometry(c.r,c.r,c.y1-c.y0,20),g);k.position.set(c.x,(c.y0+c.y1)/2,c.z);s.add(k)}
+for(const c of [...L.logs,...L.bars.map(b=>({...b,r:.05}))]){const k=new THREE.Mesh(new THREE.CapsuleGeometry(c.r,c.a.distanceTo(c.b),6,14),g);k.position.lerpVectors(c.a,c.b,.5);k.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),c.b.clone().sub(c.a).normalize());s.add(k)}
+for(const v of L.vines){const k=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,v.len),g);k.position.copy(v.a);k.position.y-=v.len/2;s.add(k)}
+{const G=new THREE.PlaneGeometry(40,320,80,640).rotateX(-Math.PI/2);G.translate(0,0,-140);const P=G.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,L.world.height(P.getX(i),P.getZ(i)));G.computeVertexNormals();s.add(new THREE.Mesh(G,new THREE.MeshStandardMaterial({color:'#9db184'})))}
+const cam=new THREE.PerspectiveCamera(30,1,.1,60),out=document.createElement('canvas');out.width=W*cols;out.height=H*Math.ceil(n/cols);const c=out.getContext('2d');document.body.append(out);const dt=1/120;let k=0;const st0=q.get('state');let on=null;
+// ?act=1.0j,1.3j,1.4s  presses jump/slide at those times instead of the bot; at=x,z,yaw sets the start; run=0 stands still
+const act=q.get('act')?.split(',').map(a=>[+a.slice(0,-1),a.slice(-1)]);if(q.has('at')){const[x,z,y]=q.get('at').split(',').map(Number);pl.p.set(x,L.world.support(x,z,60,.3).y,z);pl.yaw=y;inp.dir=[Math.sin(y),Math.cos(y)]}const tricks=[];
+const hand=t=>{const[dx,dz]=inp.dir||[0,-1],g=q.get('run')==='0'?0:1;inp.wx=dx*g;inp.wz=dz*g;inp.my=g;inp.mx=0;inp.jumpPressed=inp.slidePressed=false;inp.jumpHeld=false;for(const a of act){if(!a[2]&&t>=a[0]){a[2]=1;inp[a[1]==='j'?'jumpPressed':'slidePressed']=true}if(a[1]==='j'&&t>=a[0]&&t<a[0]+.35)inp.jumpHeld=true}};
+for(let t=0;t<to+dt&&k<n;t+=dt){if(act)hand(t);else bot.drive(pl,dt,inp);pl.update(dt,inp);for(const e of pl.events)if(act)tricks.push(t.toFixed(2)+' '+(e.type||e[0]||'')+' '+(e.name||e.kind||''));pl.events.length=0;if(bot.route[bot.i-1]?.[3]==='idol')L.zip.locked=false;an.update(pl,dt,pl.p);sc.update(rig,pl,dt,pl.flow);
+ const next=from+(to-from)*k/(n-1);if(t>=next){const f=new THREE.Vector3(Math.sin(pl.yaw),0,Math.cos(pl.yaw)),rt=new THREE.Vector3(f.z,0,-f.x),d=cam_==='side'?rt.multiplyScalar(-1):cam_==='back'?f.multiplyScalar(-1).add(new THREE.Vector3(0,.25,0)):f.clone().multiplyScalar(.7).add(rt.multiplyScalar(-.7)).add(new THREE.Vector3(0,.15,0));const o=pl.p.clone();o.y+=.95;cam.position.copy(o).addScaledVector(d.normalize(),D);cam.lookAt(o);r.render(s,cam);const x=(k%cols)*W,y=Math.floor(k/cols)*H;c.drawImage(r.domElement,x,y);c.font='15px sans-serif';c.fillText(t.toFixed(2)+' '+an.clip+' '+(an.mv?.name||''),x+8,y+18);k++}}
+if(act)console.error(tricks.join(' | '));document.title='done';
+</script>

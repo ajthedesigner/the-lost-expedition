@@ -152,7 +152,7 @@ export class Animator {
     else { this.hand('L', .035, 1.76, .02, [.7, -.4, -.5], 1, [-.9, .3, .3], [-.2, 0, 1]); this.hand('R', -.035, 1.6, .02, [-.7, -.4, -.5], 1, [.9, .3, .3], [.2, 0, 1]); } this.curl(.95);
   }
   zip() { const t = this.time, w = S(t * 3.1) * .05; this.hips(0, .0, -.02, -.3, w, w); this.spine(-.05, w * -1, 0); this.head(.12, .25 * S(t * .9)); this.leg('L', .85 + w, .75, .06, .4); this.leg('R', .35 - w, .55, .05, .5); for (const [n, s] of [['L', 1], ['R', -1]]) this.hand(n, s * .13, 1.77, .02, [s * .8, -.3, -.4], 1, [0, .7, .7], [0, .5, .8]); this.curl(.95); }
-  cheer() { const t = this.time, b = Math.abs(S(t * 5)); this.hips(0, -.05 + b * .05, 0, 0, 0, 0); this.spine(-.12, 0, 0); this.head(-.2, .1 * S(t * 2)); this.foot('L', .16, .095, .02, 0, 0, .3); this.foot('R', -.16, .095, -.02, 0, 0, .3); this.arm('R', 2.75 + .1 * b, .2, .15); this.arm('L', .35, .75, 1.75, .9); this.curl(.9); }
+  cheer() { const t = this.time, b = Math.abs(S(t * 5)); this.hips(0, -.05 + b * .05, 0, 0, 0, 0); this.spine(-.12, 0, 0); this.head(-.2, .1 * S(t * 2)); this.foot('L', .16, .095, .02, 0, 0, .3); this.foot('R', -.16, .095, -.02, 0, 0, .3); this.arm('R', 2.75 + .1 * b, .2, .15); this.hand('L', .215, .87 + b * .05, .045, [1, .12, -.75], 1, [-.55, -.45, .70], [-.85, .1, -.35]); this.curl(.3, .9); } // left shoulder kept clear: the macaw sits there
 
   // --- choose, blend, place ---
   start(name, dur) { if (name === this.clip) return; this.clip = name; this.dur = dur; this.fresh = true; }
@@ -181,6 +181,7 @@ export class Animator {
       case 'exit': { const k = pl.k; pl.v.y = 0; this.airborne(); this.arm('L', 1.2 - k, .7, .6); this.arm('R', 1.6 - k * 2, .8, .4); break; }
       case 'wallrun': this.wallrun(); break; case 'swing': this.swing(); break; case 'zip': this.zip(); break;
     }
+    if (this.glance > .01 && (clip === 'idle' || clip === 'cheer')) { P[9] = lerp(P[9], -.10, this.glance); P[10] = lerp(P[10], .62, this.glance); P[11] = lerp(P[11], -.08, this.glance); } // a look at the macaw as it lands on her shoulder
     // landing give, then ground each planted foot on whatever is really under it
     if (pl.squash > .02) { this.squash = pl.squash; pl.squash = 0; } this.squash = damp(this.squash, 0, 9, dt); if (st === 'ground' || st === 'slide') { P[1] -= Math.max(0, this.squash) * .24; P[6] += Math.max(0, this.squash) * .35; }
     if ((clip === 'idle' || clip === 'gait' || clip === 'skid' || clip === 'brake' || clip === 'cheer' || clip === 'hero') && this.shift.length() < .5) {

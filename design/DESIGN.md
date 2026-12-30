@@ -80,6 +80,15 @@ The colour language below is unchanged. (The game was first called Macaw Run, an
 | Marigold (hands) `#FFAE1F` | Turquoise (feet) `#21C7B5` |
 | Scarlet (macaw) `#E3322B` | Macaw blue `#1D67D2` |
 
+## The macaw (`Macaw` in `src/art/sky.js`)
+
+Flies ahead along the route until Iko takes the Sun Idol. Then it swoops in during the slow moment, lands on her left shoulder and shuts its wings.
+It rides while she stands, runs or jumps (wings half open for balance), and lifts off for flips, slides, rolls and the zipline. It is back on her shoulder for the results.
+
+- The approach is flown relative to the shoulder, so it always ends on it however fast she is moving.
+- Sitting is the flying body bent along its own spine, and the shut wings are their own feathers. `perch` in `src/main.js` picks the spot and says when she is steady.
+- Her left arm stays low in the results pose, to keep that shoulder clear. `tools/perch.mjs` checks all of this.
+
 ## Course (about 47 s for a clean run, 1 to 2 minutes at first)
 
 Medals: gold 52 s, silver 68 s, bronze 100 s. Zone splits and a gold spark show you against your own best run.

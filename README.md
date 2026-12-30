@@ -37,6 +37,7 @@ Vaults, mantles and ledge grabs happen on contact. **Marigold** marks what you c
 - **Flow**: chaining different moves raises your top speed and your score multiplier, up to x5. Standing still drains it.
 - **Six zones** with medals (gold 52 s, silver 68 s, bronze 100 s), split times and a gold spark that replays your best run. Falling costs time, never progress.
 - **Side routes** hiding five jade masks.
+- **The macaw** guides you all the way, then lands on Iko's shoulder once she has the Sun Idol.
 - **Settings** for look speed, camera follow, inverted view, rumble and sound, saved in your browser.
 
 ## How it is made

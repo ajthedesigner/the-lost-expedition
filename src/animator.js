@@ -32,6 +32,7 @@ export class Animator {
   stop(d = .16) { if (!this.mv) return; this.rig.keep(); this.fadeT = 1; this.fadeD = d; this.mv = null; }
   // --- pose building blocks ---
   hips(x, y, z, px = 0, yw = 0, rl = 0) { const p = this.P; p[0] = x; p[1] = y; p[2] = z; p[3] = px; p[4] = yw; p[5] = rl; }
+  jolt(hit) { const k = clamp((hit - 9) / 11, 0, 1); if (k > .05) { this.jk = Math.max(this.jk || 0, k); this.jt = 0; this.js = this.js === 1 ? -1 : 1; } }
   spine(px, yw = 0, rl = 0) { const p = this.P; p[6] = px; p[7] = yw; p[8] = rl; }
   head(px, yw = 0, rl = 0) { const p = this.P; p[9] = px; p[10] = yw; p[11] = rl; }
   /** Arm by joint angles: swing forward, out to the side, elbow bend, and how far the forearm crosses in. */
@@ -187,6 +188,8 @@ export class Animator {
     if ((clip === 'idle' || clip === 'gait' || clip === 'skid' || clip === 'brake' || clip === 'cheer' || clip === 'hero') && this.shift.length() < .5) {
       let drop = 0; [I.fL, I.fR].forEach((o, i) => { const w = this.v2.set(P[o], 0, P[o + 2]).applyMatrix4(root.matrixWorld), g = pl.W.support(w.x, w.z, pl.p.y + .5, .02).y; let h = g - root.position.y; if (Math.abs(h) > .5) h = 0; this.footY[i] = damp(this.footY[i], h, 20, dt); drop = Math.min(drop, this.footY[i]); }); P[I.fL + 1] += this.footY[0]; P[I.fR + 1] += this.footY[1]; P[1] += drop * .8;
     }
+    // a heavy landing at speed is not clean: she pitches forward, catches it over the next two steps and rolls her shoulders back into the run
+    if (this.jk > .01) { this.jt += dt; this.jk *= Math.exp(-3.4 * dt); if (st === 'ground') { const w = this.jt * 11, k = this.jk; P[6] += k * .42 * Math.cos(w * .5) ** 2; P[7] += k * .22 * Math.sin(w) * this.js; P[8] += k * .20 * Math.sin(w + .6) * this.js; P[0] += k * .05 * Math.sin(w) * this.js; P[1] -= k * .06; } }
     // inertial blend
     if (this.fresh) { for (let i = 0; i < I.N; i++) this.off[i] = this.out[i] - P[i]; this.T = 0; this.fresh = false; }
     this.T = Math.min(1, this.T + dt / (this.dur * 1.7)); const f = (1 - this.T) ** 3 * (1 + 3 * this.T); for (let i = 0; i < I.N; i++) this.out[i] = P[i] + this.off[i] * f;

@@ -1,6 +1,6 @@
 # The Lost Expedition: design
 
-An arcade time-attack through a jungle ruin. You are **Iko**, the Explorer: a relic runner with
+A short expedition through a jungle ruin, with a time trial on the same course. You are **Iko**, the Explorer: a relic runner with
 a long braid and a battered pack. A macaw flies ahead and shows the way. Get up the Old Giant, across the gorge, through the
 drowned causeway, and take the Sun Idol. Then leave in a hurry.
 
@@ -69,7 +69,7 @@ smooth while the level is being built. The bar shows real steps. With reduced mo
 ## Look
 
 A real jungle, lit low and warm from behind the course. Scanned ground and rock, leaf sheets with real light transmission, sun
-shafts, wet stone and clear water. The macaw stays stylised on purpose, so it always reads against the detail.
+shafts, wet stone and clear water. The macaw is as real as the rest, and still the only scarlet thing in the jungle.
 The colour language below is unchanged. (The game was first called Macaw Run, and its saved-game keys keep the old name so nobody loses a best time.)
 
 | | |
@@ -80,7 +80,12 @@ The colour language below is unchanged. (The game was first called Macaw Run, an
 | Marigold (hands) `#FFAE1F` | Turquoise (feet) `#21C7B5` |
 | Scarlet (macaw) `#E3322B` | Macaw blue `#1D67D2` |
 
-## The macaw (`Macaw` in `src/art/sky.js`)
+## The macaw (`src/art/macaw.js`, built by `tools/bake/macaw`)
+
+A scarlet macaw, modelled on photographs of real ones. `1_sculpt.py` (Blender) turns low cages into smooth skin with subdivision surfaces, sculpts brow, cheek,
+keel and thighs with soft brushes, and works out the shading in the folds. `2_feathers.py` paints about 5,300 small feathers, the bare creased cheek, the horn of the bill and
+the eye, draws eight kinds of flight and body feather with their undersides, and lays about 700 of them over the body as real pieces, plus the wings and tail. `3_pack.mjs` packs it into `assets/macaw`.
+Each open wing is one skin over two bones. Sunlight shines through the long feathers.
 
 Flies ahead along the route until Iko takes the Sun Idol. Then it swoops in during the slow moment, lands on her left shoulder and shuts its wings.
 It rides while she stands, runs or jumps (wings half open for balance), and lifts off for flips, slides, rolls and the zipline. It is back on her shoulder for the results.
@@ -89,16 +94,39 @@ It rides while she stands, runs or jumps (wings half open for balance), and lift
 - Sitting is the flying body bent along its own spine, and the shut wings are their own feathers. `perch` in `src/main.js` picks the spot and says when she is steady.
 - Her left arm stays low in the results pose, to keep that shoulder clear. `tools/perch.mjs` checks all of this.
 
-## Course (about 47 s for a clean run, 1 to 2 minutes at first)
+## Two ways to play (`src/main.js`, `src/story.js`)
 
-Medals: gold 52 s, silver 68 s, bronze 100 s. Zone splits and a gold spark show you against your own best run.
+- **Expedition** (Begin) is the default. No clock, score, seeds or combo list; the page and mask count shows for a few seconds when it changes. Six journal pages lie a step or two off the fast line, are read on the move, and stay in the pause screen for good.
+- **Time trial** has all of the scoring. Best times from the shorter course, before the shrine was added, are cleared once.
+- **Shots** ease out of the game camera and back. Only the temple reveal asks for the controls, and any press gives them back. All of them are off with reduced motion.
+- **The causeway** sheds blocks just behind her (`Fall`). That is dressing: what she stands on there never moves. **The river stones** really sink: 1.4 s after she lands, slowly at first (`L.sink`), and they are back when she respawns.
+
+## Mood (`src/mood.js`)
+
+Seven sets of numbers (sun, sky and ground bounce, room light, mist, god rays, shadow tint, highlight tint, contrast, colour, exposure) blended by where she is. After the idol is taken only `escape` and `shrine` count.
+
+## Wear, wildlife, dirt
+
+- `src/art/wear.js`: rubble at the foot of walls, chips on corners and rims, strangler roots, leaning trunks. None of it is solid, so it stays small or off the path.
+- `src/life.js`: seven monkeys, six flocks, sixteen dragonflies.
+- `uSoak` in the hero material: mud from slides, rolls and hard landings on soil, water from streams and falls; both fade. `uFlap` moves her clothes with speed.
+- Heavy landings at speed make her stumble for two steps (`Animator.jolt`). It is a look only; the controls are not touched.
+
+## Sound (`src/audio.js`)
+
+All synthesised. Drive (0 to 1) follows speed, Flow and danger: strings and thumb piano at rest, then heartbeat drum, tom, shaker, low strings. Breathing follows effort. Reverb follows how much stone is around her.
+
+## Course (about 50 s for a clean run, 1 to 2 minutes at first)
+
+Medals: gold 60 s, silver 78 s, bronze 115 s. Zone splits and a gold spark show you against your own best run.
 
 1. **Fern Floor**: run, vault, slide, hop the stream. Teaches the ground moves.
 2. **The Old Giant**: climb the wrapped trunk, run the boughs 14 m up.
 3. **The Gorge**: bars and vines over the river, waterfall beside you.
 4. **Broken Causeway**: wall-run the murals, kick up the shaft, shimmy the ledge, climb the vine wall.
 5. **Sun Court**: pillar hops, the temple stair, the Sun Idol.
-6. **Way out**: the temple wakes. Zipline over the whole gorge to the boat.
+6. **Way out**: the temple wakes. Zipline over the whole gorge to the dock.
+7. **Drowned Shrine**: four sinking stones over the river, then the sun door the idol came from.
 
 Side routes hide five jade masks. Sun seeds mark the fast line. Falling costs time, never progress.
 
@@ -147,5 +175,5 @@ other apps on the same GPU still disturb: compare versions back to back, never a
 
 `tools/feel.mjs` puts numbers on the controls, `tools/fuzz.mjs` plays at random looking for broken states, `tools/camera.mjs` checks the camera, and
 `tools/input.mjs` drives real keyboard, mouse, touch and (simulated) gamepad input.
-`tools/climb.mjs` checks that right is right on the screen on every trunk, vine wall and ledge. Run all five after touching movement, camera or menus.
+`tools/climb.mjs` checks that right is right on the screen on every trunk, vine wall and ledge. `tools/story.mjs` plays the expedition mode: shots, pages, sinking stones, ending. Run all six after touching movement, camera or menus.
 The audit in `design/AUDIT.md` uses the hooks behind `?test` in `src/main.js`.

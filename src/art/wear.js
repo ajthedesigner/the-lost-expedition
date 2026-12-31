@@ -1,0 +1,30 @@
+// What time has done to the ruins: chunks broken off the edges and lying where they fell, strangler roots gripping the stone,
+// young trees that grew at a slant. All of it is dressing: nothing here can be stood on, so it stays small, or off the paths.
+import * as THREE from 'three';
+import { height, pathX, gorge, WATER } from '../level.js';
+import { M, C } from './materials.js';
+import { Kit, scatter, rng, V3 } from './kit.js';
+import { block } from './ruins.js';
+const TAU = Math.PI * 2, S = Math.sin, K = Math.cos;
+export function buildWear(scene, L) {
+  const R = rng(9041), geos = [61, 62].map(i => block(i, { W: 1, H: .8, D: .9, seg: [3, 3, 3], wear: .16, chips: 7, rough: .03 })), st = [[], []], su = [[], []], tint = z => C('#a9a894').lerp(C(z < -236 ? '#e0b878' : '#8d9582'), R()).multiplyScalar(.8 + R() * .4), put = (s, x, y, z, a, flat = .75) => (s.z < -236 ? su : st)[Math.floor(R() * 2)].push({ x, y, z, sx: a, sy: a * (flat + R() * .3), sz: a * (.7 + R() * .5), rx: (R() - .5) * .9, ry: R() * TAU, rz: (R() - .5) * .9, c: tint(s.z) });
+  const roots = new Kit(), rc0 = C('#5b4a35'), rc1 = C('#94815f');
+  for (const s of L.boxes) {
+    if (!['wall', 'pillar', 'slab', 'cliff', 'temple'].includes(s.kind)) continue; const W = s.hx * 2, D = s.hz * 2, at = (lx, lz) => [s.x + lx * s.cos + lz * s.sin, s.z - lx * s.sin + lz * s.cos], edge = () => { const t = R() * (W + D) * 2; return t < W ? [t - s.hx, -s.hz, 0, -1] : t < W * 2 ? [t - W - s.hx, s.hz, 0, 1] : t < W * 2 + D ? [-s.hx, t - W * 2 - s.hz, -1, 0] : [s.hx, t - W * 2 - D - s.hz, 1, 0]; };
+    // fallen pieces against the foot, thickest right at the wall
+    const n = Math.min(26, Math.round((W + D) * (s.kind === 'temple' ? .35 : 1.1))); for (let i = 0; i < n; i++) { const [lx, lz, nx, nz] = edge(), o = .1 + R() * R() * 1.7, [x, z] = at(lx + nx * o, lz + nz * o), g = height(x, z); if (Math.abs(g - Math.max(s.y0, g)) > .4 && s.kind !== 'temple') continue; if (g < WATER + .1 || g > s.y1 - .4 || (Math.abs(x - pathX(z)) < 1.7 && z > -170)) continue; const under = L.world.support(x, z, g + 30, 0); if (under.y > g + .5) continue; put(s, x, g + .04, z, .14 + R() * R() * (o < .6 ? .62 : .34)); }
+    // corners: broken all the way up, so no edge is a ruled line
+    if (s.kind !== 'temple') for (const cx of [-1, 1]) for (const cz of [-1, 1]) for (let y = Math.max(s.y0, WATER - .3) + R(); y < s.y1 - .3; y += .9 + R() * 2.2) { if (s.run && cx * (s.x > 0 ? -1 : 1) > 0) continue; const a = .26 + R() * .3, [x, z] = at(cx * (s.hx - a * .34), cz * (s.hz - a * .34)); put(s, x, y, z, a, 1); }
+    // and low crumbs along the top rim, never high enough to look like a step
+    for (let i = 0; i < (W + D) * .8; i++) { const [lx, lz, nx, nz] = edge(), a = .10 + R() * .16, [x, z] = at(lx - nx * a * .3, lz - nz * a * .3); put(s, x, s.y1 - .02, z, a, .45); }
+    // strangler roots: over the lip, down the face, splitting as they go; not across a mural or a climbing vine
+    if (s.run || s.climb || s.y1 - Math.max(s.y0, WATER) < 2.2 || (s.kind === 'pillar' && R() < .45) || s.kind === 'temple' && R() < .5) continue; const m = s.kind === 'pillar' ? 1 : Math.min(4, Math.ceil(W / 4)); for (let q = 0; q < m; q++) { let [lx, lz, nx, nz] = edge(); const tx = -nz, tz = nx, foot = Math.max(s.y0, WATER - .4, s.z < -170 && s.y0 < 0 ? 0 : -99), H = Math.min(s.y1 - foot, 9 + R() * 4), wd = nx ? s.hz : s.hx, u0 = (nx ? lz : lx) * .8, f = L.zip; if (f && Math.hypot(s.x - f.a.x, s.z - f.a.z) < 6) continue;
+      const strand = (u, y, r, len, drift, depth) => { const pts = [], N = Math.max(5, Math.round(len / .4)), ph = R() * TAU; let v = u; if (!depth) for (const [b, h] of [[-.9, .03], [-.35, .07]]) { const [x, z] = at((nx ? nx * (s.hx + b) : v), (nx ? v : nz * (s.hz + b))); pts.push(new V3(x, s.y1 + h, z)); } for (let i = 0; i <= N; i++) { const t = i / N; v = u + S(ph + t * 5.2) * .22 * t + drift * t; v = Math.max(-wd + .1, Math.min(wd - .1, v)); const o = r * .55 + .03, [x, z] = at(nx ? nx * (s.hx + o) : v, nx ? v : nz * (s.hz + o)); pts.push(new V3(x, y - len * t, z)); if (depth < 2 && i > 1 && i < N - 2 && R() < .16) strand(v, y - len * t, r * .62, (len * (1 - t)) * (.5 + R() * .5), (R() - .5) * 2.4, depth + 1); } roots.tube(pts, (t, a) => Math.max(.012, r * (1 - t * .72) * (1 + .18 * S(a * 3 + t * 9))), depth ? 5 : 7, (t, a) => rc0.clone().lerp(rc1, .5 + .5 * S(a * 2 + t * 14))); };
+      strand(u0, s.y1 + .02, .09 + R() * .08, H * (.55 + R() * .45), (R() - .5) * 1.6, 0); }
+  }
+  scene.add(roots.mesh(M.bark)); geos.forEach((g, i) => { scatter(scene, g, M.stone, st[i], { cast: true, low: true, swap: 16, far: 70, chunk: 60 }); scatter(scene, g, M.sunstone, su[i], { cast: true, low: true, swap: 16, far: 70, chunk: 60 }); });
+  // young trees that found the light sideways, and a few that lost: leaning over the path from the banks, well above her head
+  const lean = new Kit(), b0 = C('#463b2b'), b1 = C('#8b7757'), moss = C('#6b8f35'); let n = 0; for (let i = 0; i < 400 && n < 13; i++) { const z = 8 - R() * 300, sd = R() < .5 ? -1 : 1, x = pathX(z) + sd * (13.5 + R() * 5); if (gorge(x, z) > .02 || (z < -190 && z > -232) || z < -236 && z > -300 || L.deco.some(t => Math.hypot(t.x - x, t.z - z) < 2.6)) continue; n++; const y = height(x, z) - .5, r = .26 + R() * .26, H = 21 + R() * 8, over = 4 + R() * 8, dz = (R() - .5) * 7, pts = []; for (let k = 0; k <= 12; k++) { const t = k / 12, q = Math.pow(t, .7 + R() * .02); pts.push(new V3(x - sd * over * q + S(t * 6 + i) * .25, y + H * Math.pow(t, 1.25), z + dz * q)); } lean.tube(pts, (t, a) => r * (1 - t * .62) * (1 + Math.exp(-t * 16) * (1.1 + .5 * S(a * 4 + i))), 9, (t, a) => b0.clone().lerp(b1, .5 + .5 * S(a * 3 + t * 20)).lerp(moss, Math.max(0, S(a + 1)) * .5 * (1 - t)));
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + R(), l = .8 + R() * 1.1, p = [[0, .55], [.4, .3], [1, -.35]].map(([q, h]) => new V3(x + K(a) * (r + l * q), y + .5 + h, z + S(a) * (r + l * q))); lean.tube(p, t => .11 * (1 - t * .7), 6, b1); } }
+  scene.add(lean.mesh(M.trunk));
+}

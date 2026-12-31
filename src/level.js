@@ -13,8 +13,10 @@ export const fbm = (x, z) => noise(x, z) * .6 + noise(x * 2.1 + 9, z * 2.1) * .2
 export const pathX = z => z > -58 ? 5 * Math.sin(z / 15) * smooth(2, -10, z) * smooth(-58, -48, z) : 0;
 
 /** Which way the course runs from here, for the camera. */
-const heading = L => p => { if (!L.zip.locked && p.z < -262 && p.x < 9) return Math.atan2(L.zip.a.x - p.x, L.zip.a.z - p.z); if (p.x > 25) return Math.atan2(L.finish.x - p.x, L.finish.z + 6 - p.z); return Math.atan2(pathX(p.z - 7) - pathX(p.z), -7); };
+const heading = L => p => { if (p.x > 18 && p.y < -4 && p.z > -170) { const n = SHRINE.find(a => a[1] > p.z + 1.2) || [31, -112]; return Math.atan2(n[0] - p.x, n[1] - p.z); } if (!L.zip.locked && p.z < -262 && p.x < 9) return Math.atan2(L.zip.a.x - p.x, L.zip.a.z - p.z); if (p.x > 25) return Math.atan2(L.finish.x - p.x, L.finish.z + 6 - p.z); return Math.atan2(pathX(p.z - 7) - pathX(p.z), -7); };
 /** x and z limits of the playable strip at a point. */
+/** The way over the river: the dock, four stones that do not hold, the shrine steps. */
+const SHRINE = [[43.6, -142], [39.6, -138], [34.6, -135.4], [30.6, -132], [31, -123]];
 const bound = (x, z) => { const c = pathX(z), w = z > -58 ? 14.6 : z > -106 ? 15 : z > -167 ? 0 : z > -230 ? 15.5 : 17.5; return w ? [c - w, c + w, -299, 11] : [-34, 25, -299, 11]; };
 /** 1 inside the gorge or the river valley, 0 on the plateaus. */
 export function gorge(x, z) {
@@ -139,7 +141,17 @@ export function buildLevel() {
   const zip = { a: V(7.8, 31.4, -284), b: V(45, -9.6, -157), sag: 3.5, locked: true }; W.zips.push(zip); L.zip = zip;
   box(6.3, 27.6, -284, 4.8, .4, 4.2, { kind: 'dock' }); box(8.1, 20, -286.4, .5, 12, .5, { kind: 'post' }); box(8.1, 20, -281.4, .4, 7.8, .4, { kind: 'post' }); box(45.6, -14, -154.6, .55, 5, .55, { kind: 'post' });
   box(45, -15, -152, 5.4, 1.7, 11, { kind: 'dock' });
-  L.finish = V(45, -13.3, -150);
+
+  // 7. The Drowned Shrine: over the river on stones that go down under her, to the door the sun came from
+  L.dockCheck = { name: 'Drowned Shrine', p: V(45, -13.3, -155), yaw: 0, r: 5, maxY: 0 };
+  L.sinks = [[43.6, -12.75, -142, .2], [39.6, -12.2, -138, .7], [34.6, -11.7, -135.4, 1.2], [30.6, -11.2, -132, .4]].map(([x, y, z, yaw]) => { const s = box(x, -21, z, 2.8, y + 21, 2.8, { yaw, kind: 'sink' }); return Object.assign(s, { top: y, t: -1, vy: 0 }); });
+  box(31, -19, -120.5, 14, 8.4, 14, { kind: 'slab' }); box(31, -10.7, -114.4, 9.4, 6.6, 1.6, { kind: 'wall' });
+  for (const [x, h] of [[25.2, 6.2], [36.8, 3.1]]) for (const z of [-125.8, -119.6]) box(x, -10.7, z, 1.5, z < -122 ? h : 6.6 - h * .3, 1.5, { kind: 'pillar' });
+  L.finish = V(31, -10.6, -122.4);
+  L.hints.push({ z0: -140, z1: -158, y0: -20, y1: -4, t: 'The stones will not hold. Do not stop', late: true });
+
+  // the journal of the first expedition: six pages, each a step or two off the fast line
+  L.pages = [[pathX(-9) + 3.4, -9, 9], [-4.2, -68, 9], [2.9, -97.6, 18], [3.2, -176.2, 12], [-4.6, -240.2, 21], [46.7, -149, 0]].map(([x, z, y]) => V(x, W.support(x, z, y).y + .95, z));
 
   // Jade masks, off the fast line
   L.masks = [V(px(-34) - 9.2, 4.6, -33.2), V(-6, 13, -94.4), V(-29, -9.6, -140), V(-10.2, 11, -220), V(0, 23.4, -290.8)];
@@ -153,5 +165,8 @@ export function buildLevel() {
     if (L.deco.some(t => Math.hypot(t.x - x, t.z - z) < 7)) continue;
     const r = .7 + rnd() * .95, y = H(x, z); L.deco.push({ x, z, r, y }); W.add({ type: 'cyl', x, z, r, y0: y - 2, y1: y + 40, kind: 'deco' });
   }
+  /** Stones on the river: each one starts to go a moment after she lands on it, and the ones behind her go anyway. */
+  L.sink = (dt, p, hit) => { L.sinks.forEach((s, i) => { const on = p.state === 'ground' && p.p.y < s.y1 + .3 && p.p.y > s.y1 - .3 && Math.hypot(p.p.x - s.x, p.p.z - s.z) < 2.1; if (on && s.t < 0) { s.t = 0; hit?.(s, 'crack'); for (let k = 0; k < i; k++) if (L.sinks[k].t < 0) L.sinks[k].t = .9; } if (s.t < 0) return; s.t += dt; if (s.t > 1.4 && s.y1 > -17) { if (!s.vy) hit?.(s, 'go'); s.vy = Math.min(5, s.vy + 1.3 * dt); const d = s.vy * dt; s.y -= d; s.y0 -= d; s.y1 -= d; if (on) p.p.y -= d; } }); };
+  L.unsink = () => L.sinks.forEach(s => { const d = s.top - s.y1; s.y += d; s.y0 += d; s.y1 = s.top; s.t = -1; s.vy = 0; });
   L.bound = bound; L.heading = heading(L); return L;
 }

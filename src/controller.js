@@ -18,7 +18,7 @@ export class Player {
   }
   reset(p, yaw) {
     this.p.copy(p); this.v.set(0, 0, 0); this.yaw = yaw; this.state = 'air'; this.t = 0; this.up.set(0, 1, 0); this.buf = this.sbuf = 0; this.coy = 0; this.apex = p.y; this.lock = 0;
-    this.crouch = false; this.roll = 0; this.hard = 0; this.ref = null; this.block = null; this.blockT = 0; this.kicks = 0; this.kickT = 9; this.turn = 0; this.skid = 0; this.idle = 0; this.glide = 0; this.home = null; this.aid = null; this.wallT = 0; this.zipped = false; this.brake = 0; this.stunt = null; this.flipQ = 0; this.jy = p.y; this.move = null; this.surface = 'dirt'; this.dead = false; this.phase = 0; this.flow *= .4;
+    this.crouch = false; this.roll = 0; this.hard = 0; this.ref = null; this.block = null; this.blockT = 0; this.kicks = 0; this.kickT = 9; this.turn = 0; this.skid = 0; this.idle = 0; this.glide = 0; this.home = null; this.aid = null; this.wallT = 0; this.zipped = p.x > 18 && p.y < -4; this.brake = 0; this.stunt = null; this.flipQ = 0; this.jy = p.y; this.move = null; this.surface = 'dirt'; this.dead = false; this.phase = 0; this.flow *= .4;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get maxSpeed() { return T.run + this.flow * T.flowRun; }

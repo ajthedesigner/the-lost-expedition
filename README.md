@@ -1,12 +1,12 @@
 # The Lost Expedition
 
-A third-person jungle parkour game for the browser: climb the Old Giant, swing across a gorge, wall-run a drowned causeway, take the Sun Idol, and get out before the temple comes down. A clean run takes about 47 seconds.
+A third-person jungle parkour game for the browser: climb the Old Giant, swing across a gorge, wall-run a drowned causeway, take the Sun Idol, and carry it over a sinking river crossing to the shrine it was stolen from. A clean run takes about 50 seconds; finding the whole story takes longer.
 
 ![Title screen: Iko, the Explorer, on a jungle path with a scarlet macaw flying past](design/preview.jpg)
 
-| The Gorge | Broken Causeway | Sun Court |
+| The Gorge | Broken Causeway | Drowned Shrine |
 |---|---|---|
-| ![Swinging on a vine through the trees](design/gorge.jpg) | ![Wall-running along a turquoise mural](design/causeway.jpg) | ![Running up the temple stair](design/sun-court.jpg) |
+| ![Swinging on a vine through the trees](design/gorge.jpg) | ![Wall-running along a turquoise mural](design/causeway.jpg) | ![Jumping between stones on the river towards the sun door](design/shrine.jpg) |
 
 ## Play it on your computer
 
@@ -34,8 +34,11 @@ Vaults, mantles and ledge grabs happen on contact. **Marigold** marks what you c
 
 ## What is in it
 
-- **Flow**: chaining different moves raises your top speed and your score multiplier, up to x5. Standing still drains it.
-- **Six zones** with medals (gold 52 s, silver 68 s, bronze 100 s), split times and a gold spark that replays your best run. Falling costs time, never progress.
+- **The expedition**: the main way to play. Nothing on screen but the jungle, six pages of a lost journal to find, and an ending. The causeway breaks up behind you and the last stones do not hold.
+- **Time trial**: the same course with clock, score, sun seeds, split times, medals (gold 60 s, silver 78 s, bronze 115 s) and a gold spark that replays your best run.
+- **Flow**: chaining different moves raises your top speed, and in a time trial your score multiplier, up to x5. Standing still drains it.
+- **Seven zones**, each with its own light. Falling costs time, never progress.
+- **Wildlife**: monkeys that watch and then leave, birds that burst out of the leaves, dragonflies over the water.
 - **Side routes** hiding five jade masks.
 - **The macaw** guides you all the way, then lands on Iko's shoulder once she has the Sun Idol.
 - **Settings** for look speed, camera follow, inverted view, rumble and sound, saved in your browser.
@@ -47,7 +50,7 @@ Plain JavaScript modules and [three.js](https://threejs.org) r188, which is incl
 - **Movement decides, animation follows.** Physics runs in fixed steps with no graphics attached, so the whole course can be played and checked from the command line. Twelve recorded moves are blended with hands and feet placed on real grips.
 - **Water** is 60 waves moving at their real speeds, plus ripples around the player, refraction, and waterfalls whose pattern speeds up as the water drops.
 - **Light** is one sun with marched shafts, a photographed forest for fill, contact shadows, bloom and a film curve. Quality steps down when frames run late and back up when they do not.
-- **Sound** is synthesised as you play; there are no audio files.
+- **Sound** is synthesised as you play; there are no audio files. Footsteps, breathing, insects and a score that builds with the run are all made from noise and tones.
 
 More detail: [design notes](design/DESIGN.md) and the [audit](design/AUDIT.md) of what was measured, including the open items.
 
@@ -56,8 +59,8 @@ More detail: [design notes](design/DESIGN.md) and the [audit](design/AUDIT.md) o
 ```text
 index.html, style.css   the page, menus and on-screen display
 src/                    the game: movement, camera, level, animation, sound
-src/art/                plants, stone, water, sky
-assets/                 packed textures, character, fonts
+src/art/                plants, stone, water, sky, macaw
+assets/                 packed textures, character, macaw, fonts
 vendor/                 three.js and meshoptimizer
 tools/                  checks, measuring scripts and texture bakers
 design/                 design notes, audit, early concept, pictures

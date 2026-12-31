@@ -31,7 +31,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
 .flow.max .mult{color:var(--marigold)}.flow.max .gauge svg{filter:drop-shadow(0 0 8px #ffb52a)}
 .hint{position:absolute;left:50%;bottom:calc(var(--pad) + 4px);transform:translate(-50%,8px);opacity:0;transition:.3s;font-size:clamp(17px,1.55vw,22px);line-height:1.6;text-align:center;width:max-content;max-width:min(44vw,38ch);background:rgba(7,24,20,.82);border-radius:4px;padding:9px 20px 10px;text-shadow:none;text-wrap:balance}.hint:empty{display:none}.hint kbd{font-size:.82em;margin:0 .16em}.hint.on{opacity:1;transform:translate(-50%,0)}
 .zone{position:absolute;left:50%;top:calc(var(--pad) - 8px);transform:translateX(-50%);font:400 clamp(30px,4.4vw,64px)/1 Display;text-transform:uppercase;white-space:nowrap;opacity:0}.zone.on{animation:zone 2.4s both}@keyframes zone{0%{opacity:0;transform:translate(-50%,-14px)}12%{opacity:1;transform:translate(-50%,0)}78%{opacity:1}100%{opacity:0}}
-body:has(#pause:not([hidden])) :is(.hint,.tricks,.zone,.flow,#touch,#stick,#t-pause){visibility:hidden}
+body:has(#pause:not([hidden])) :is(.hint,.tricks,.zone,.flow,.page,#touch,#stick,#t-pause){visibility:hidden}
+
+/* the expedition keeps the screen clear: no clock, no score. What she carries shows for a moment when it changes */
+.story :is(.clock,.flow,.tricks,.seeds),body:not(.story) .leaves{display:none}.story .haul{opacity:0;transition:opacity .6s}.story .show .haul{opacity:1}
+.leaves{display:flex;gap:9px;align-items:center}.leaves b{font-weight:400}.leaves svg{width:.86em;height:.86em;filter:drop-shadow(0 1px 2px rgba(4,16,13,.8))}
+.page{position:absolute;left:var(--pad);bottom:var(--pad);width:min(34ch,60vw);font-size:clamp(17px,1.5vw,21px);line-height:1.45;color:#33241a;text-shadow:none;background:#ecdcb2;padding:16px 22px 18px;border-radius:2px;clip-path:polygon(0 2%,38% 0,100% 1%,99% 62%,100% 98%,54% 100%,1% 98%);opacity:0;transform:translateY(12px) rotate(-1.2deg);transition:opacity .5s,transform .5s}.page.on{opacity:1;transform:rotate(-1.2deg)}#hud:has(.page.on) .hint{opacity:0}.page b{display:block;font:400 1.35em/1.1 Display;margin-bottom:4px}
+#journal{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);width:min(42ch,40vw);max-height:80vh;overflow:auto;margin:0;padding:0;list-style:none;display:grid;gap:14px;font-size:16px;line-height:1.45}#journal b{display:block;font:400 22px/1.1 Display;color:var(--marigold)}body.trial #journal{display:none}@media (max-width:700px),(max-height:520px){#journal{display:none}.touch .page{bottom:auto;top:calc(var(--pad) + 60px)}}
 
 /* screens */
 .screen{position:fixed;inset:0;padding:clamp(22px,5vw,76px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:clamp(12px,2.6vh,26px);transition:opacity .4s,visibility .4s}

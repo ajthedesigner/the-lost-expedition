@@ -6,7 +6,7 @@ import { Kit, scatter, rng, V3, simpler, mergeGeometries } from './kit.js'; impo
 const TAU = Math.PI * 2;
 /** A weathered block, W x H x D metres, returned as a unit cube so it can be instanced. Edges worn by different amounts, corners knocked off, faces a little uneven, joints dark.
     `split` cuts it into stones side by side; `carve` lays the frieze round its four sides. */
-function block(seed, { W = 1.3, H = .85, D = 1.3, seg = [5, 4, 5], wear = .075, chips = 4, split = 0, carve = false, rough = .012 } = {}) {
+export function block(seed, { W = 1.3, H = .85, D = 1.3, seg = [5, 4, 5], wear = .075, chips = 4, split = 0, carve = false, rough = .012 } = {}) {
   const R = rng(seed * 7919 + 13), parts = [], cuts = [-W / 2]; for (let i = 1; i <= split; i++) cuts.push(-W / 2 + W * (i + (R() - .5) * .35) / (split + 1)); cuts.push(W / 2);
   for (let q = 0; q < cuts.length - 1; q++) {
     const w = cuts[q + 1] - cuts[q] - (split ? .014 : 0), cx = (cuts[q] + cuts[q + 1]) / 2, zo = split ? (R() - .5) * .05 : 0, h = H - (split ? R() * .02 : 0), sx = Math.max(3, Math.round(seg[0] / (split + 1)) + 1); let g = new THREE.BoxGeometry(1, 1, 1, sx, seg[1], seg[2]); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g, 1e-4);
@@ -45,7 +45,7 @@ export function buildRuins(scene, L) {
   const R = rng(515), geos = [3, 8, 21, 34].map(i => block(i)), list = { stone: [[], [], [], []], sun: [[], [], [], []] }, cg = [block(41, PIER), block(42, { ...PIER, chips: 7 }), block(43, { ...PIER, split: 1 }), block(44, { ...PIER, split: 2, chips: 3 }), block(45, { ...PIER, split: 1, chips: 5 }), block(46, { ...PIER, H: .8, chips: 3, wear: .05, carve: true })], courses = { stone: cg.map(() => []), sun: cg.map(() => []) }, rocks = [[], [], []], rg = [rock(1), rock(2), rock(3)], c = new THREE.Color();
   const col = (k, z) => { const [a, b] = PAL[k] || PAL.stone, warm = k === 'temple' || k === 'stair' || k === 'altar' ? 0 : smooth(-228, -246, z) * .75; return C(a).lerp(C(b), R()).lerp(C('#e0c58c'), warm).multiplyScalar(.86 + R() * .26); };
   for (const s of L.boxes) {
-    if (['shelf', 'dock', 'post'].includes(s.kind)) continue; const sun = ['temple', 'stair', 'altar'].includes(s.kind) || s.z < -236, tgt = sun ? list.sun : list.stone;
+    if (['shelf', 'dock', 'post', 'sink'].includes(s.kind)) continue; const sun = ['temple', 'stair', 'altar'].includes(s.kind) || s.z < -236, tgt = sun ? list.sun : list.stone;
     if (s.kind === 'rock') { rocks[2].push({ x: s.x, y: s.y, z: s.z, sx: s.hx * 2.25, sy: s.hy * 2.02, sz: s.hz * 2.25, ry: s.yaw, c: col('rock', s.z) }); continue; }
     const W = s.hx * 2, D = s.hz * 2, H = s.y1 - s.y0; let y0 = s.y0; const g = height(s.x, s.z); if (y0 < g - 1.2 && s.kind !== 'cliff') y0 = Math.max(y0, Math.min(g, height(s.x + s.hx, s.z), height(s.x - s.hx, s.z), height(s.x, s.z + s.hz), height(s.x, s.z - s.hz)) - 1);
     const vis = s.y1 - y0; if (s.kind === 'stair' || s.kind === 'altar') { const n = s.kind === 'stair' ? 5 : 1; for (let i = 0; i < n; i++) tgt[i % 3].push({ x: s.x + (i - (n - 1) / 2) * W / n, y: s.y1 - (s.kind === 'altar' ? vis / 2 : .35), z: s.z, sx: W / n - .02, sy: s.kind === 'altar' ? vis : .7, sz: D + .1, ry: s.yaw, c: col(s.kind, s.z) }); continue; }
@@ -95,7 +95,7 @@ export function buildRuins(scene, L) {
 
   // the boat waiting at the dock
   const bt = new Kit(), hull = (t, s) => { const x = lerp(-3, 3.2, t), b = Math.pow(Math.sin(Math.PI * clamp(t * .92 + .04, 0, 1)), .6); return [x, b * .85, .55 + Math.pow(Math.abs(t - .45) * 2, 2.4) * .55]; }; const N = 18, MM = 8, id = []; for (let i = 0; i <= N; i++) { const [x, b, h] = hull(i / N), row = []; for (let j = 0; j <= MM; j++) { const a = lerp(-Math.PI / 2, Math.PI / 2, j / MM), sx = Math.sin(a) * b, y = h - Math.cos(a) * (h + .35); row.push(bt.v(new V3(sx, y, x), new V3(Math.sin(a), -Math.cos(a) * .5, 0).normalize(), j === 0 || j === MM ? C('#ffab1c') : Math.abs(j - 4) > 2 ? C('#c23a24') : C('#7a4a2a'))); } id.push(row); } for (let i = 0; i < N; i++) for (let j = 0; j < MM; j++) bt.quad(id[i][j], id[i][j + 1], id[i + 1][j + 1], id[i + 1][j]);
-  const bm = M.wood.clone(); patch(bm, { detail: .5, scale: .5 }); bm.side = THREE.DoubleSide; const boat = bt.mesh(bm); for (const q of [-1.2, .3, 1.6]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(1.4, .08, .4), new THREE.MeshStandardMaterial({ color: '#b98d56' })); pl.position.set(0, .42, q); boat.add(pl); } boat.position.set(41.2, -13.85, -149); scene.add(boat); return { boat };
+  const bm = M.wood.clone(); patch(bm, { detail: .5, scale: .5 }); bm.side = THREE.DoubleSide; const boat = bt.mesh(bm); for (const q of [-1.2, .3, 1.6]) { const pl = new THREE.Mesh(new THREE.BoxGeometry(1.4, .08, .4), new THREE.MeshStandardMaterial({ color: '#b98d56' })); pl.position.set(0, .42, q); boat.add(pl); } boat.position.set(40.2, -13.9, -122); scene.add(boat); return { boat };
 }
 function mural(w, h, seed) {
   const px = 90, c = document.createElement('canvas'); c.width = w * px; c.height = h * px; const g = c.getContext('2d'), R = rng(seed * 991), W = c.width, H = c.height; g.fillStyle = '#17b7a7'; g.fillRect(0, 0, W, H); g.fillStyle = '#0e8f8d'; g.fillRect(0, H * .1, W, H * .06); g.fillRect(0, H * .84, W, H * .06);

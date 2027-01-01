@@ -1,19 +1,21 @@
 // Keyboard, mouse, gamepad and touch, folded into one small state.
 import { clamp } from './collide.js';
-const J = ['Space'], S = ['ShiftLeft', 'ShiftRight', 'KeyC'], WALK = .4, STICK = 52; // STICK: thumb travel in px for full speed
+/** What each action is on the keyboard, and the spare keys that also work as long as nobody gave them another job. */
+export const KEYMAP = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD', jump: 'Space', slide: 'ShiftLeft', walk: 'KeyQ', view: 'KeyF' }, SPARE = { up: ['ArrowUp'], left: ['ArrowLeft'], down: ['ArrowDown'], right: ['ArrowRight'], slide: ['ShiftRight', 'KeyC'] };
+const WALK = .4, STICK = 52; // STICK: thumb travel in px for full speed
 /** Round dead zone with a soft start: a resting or worn stick does nothing, the first half is for walking, the rim is always full speed. */
 export const shape = (x, y, dead = .14, pow = 1.35) => { const l = Math.hypot(x, y), k = clamp((l - dead) / (.93 - dead), 0, 1) ** pow; return l > dead ? [x / l * k, y / l * k] : [0, 0]; };
 export class Input {
   constructor(el) {
     this.el = el; this.k = new Set(); this.jump = this.slide = false; this.jp = this.sp = false; this.lx = this.ly = 0; this.mx = this.my = 0; this.pad = false; this.touch = false; this.on = {}; this.locked = false; this.gb = {}; this.tj = this.ts = false; this.stick = null; this.drag = null; this.sx = this.sy = 0;
-    this.set = { look: 1, stick: 1, invert: false, rumble: true }; this.want = false; this.triedT = -9e9; this.lockT = 0; this.nav = 0; this.tapT = 0; this.held = { tj: new Set(), ts: new Set() };
+    this.bind(KEYMAP); this.set = { look: 1, stick: 1, invert: false, rumble: true }; this.want = false; this.triedT = -9e9; this.lockT = 0; this.nav = 0; this.tapT = 0; this.held = { tj: new Set(), ts: new Set() };
     if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) this.fingers(true); this.base = document.querySelector('#stick'); this.knob = document.querySelector('#stick i');
     // --- keyboard. Keys are places on the board (code), so WASD stays in the same spot on every layout; single letters like M go by what is printed on them
     addEventListener('keydown', e => {
       if (e.key === 'Meta' || e.key === 'Control') this.k.clear(); // macOS never sends the key-up of anything let go while Cmd is down: she would run on by herself
       if (e.metaKey || e.ctrlKey) return; if (!e.shiftKey) this.k.delete('ShiftLeft'), this.k.delete('ShiftRight');
-      const ui = e.target.closest?.('button,input,select,summary'); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && !ui && (e.code !== 'Tab' || this.want)) e.preventDefault(); if (e.repeat) return;
-      this.pad = false; this.k.add(e.code); if (J.includes(e.code)) this.jp = true; if (S.includes(e.code)) this.sp = true; if (this.want && !this.locked) this.lock(); this.fire('key', e); if (e.code === 'KeyF') this.fire('centre');
+      const ui = e.target.closest?.('button,input,select,summary'); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', ...Object.values(this.map)].includes(e.code) && !ui && (e.code !== 'Tab' || this.want)) e.preventDefault(); if (e.repeat) return;
+      this.pad = false; this.k.add(e.code); if (this.by.jump.includes(e.code)) this.jp = true; if (this.by.slide.includes(e.code)) this.sp = true; if (this.want && !this.locked) this.lock(); this.fire('key', e); if (this.by.view.includes(e.code)) this.fire('centre');
     });
     addEventListener('keyup', e => { this.k.delete(e.code); if (e.key === 'Meta') this.k.clear(); if (e.key === 'Shift' && !e.shiftKey) this.k.delete('ShiftLeft'), this.k.delete('ShiftRight'); });
     addEventListener('blur', () => this.clear()); document.addEventListener('visibilitychange', () => document.hidden && this.clear());
@@ -34,6 +36,11 @@ export class Input {
     const end = e => { for (const t of e.changedTouches) { if (this.stick?.id === t.identifier) this.home(); if (this.drag?.id === t.identifier) this.drag = null; } }; addEventListener('touchend', end); addEventListener('touchcancel', end);
     for (const [id, a, b] of [['t-jump', 'tj', 'jp'], ['t-slide', 'ts', 'sp']]) { const n = document.getElementById(id), H = this.held[a]; n?.addEventListener('pointerdown', e => { H.add(e.pointerId); this[a] = this[b] = true; this.pad = false; n.classList.add('on'); e.preventDefault(); }); for (const v of ['pointerup', 'pointercancel']) addEventListener(v, e => { if (H.delete(e.pointerId) && !H.size) { this[a] = false; n?.classList.remove('on'); } }); }
   }
+  /** Give actions their keys. A spare key that was given away stops being a spare. */
+  bind(map) { this.map = { ...KEYMAP, ...map }; const used = Object.values(this.map); this.by = {}; for (const a in KEYMAP) this.by[a] = [this.map[a], ...(SPARE[a] || []).filter(c => !used.includes(c))]; this.ver = (this.ver || 0) + 1; this.k?.clear(); }
+  uses(code) { return Object.values(this.map).includes(code); }
+  /** What is printed on the key of an action, on this keyboard. */
+  name(a, code = this.map[a]) { const l = this.lay?.get(code); return l && /^\S$/.test(l) ? l.toUpperCase() : { Space: 'Space', ArrowUp: '\u2191', ArrowDown: '\u2193', ArrowLeft: '\u2190', ArrowRight: '\u2192', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', BracketLeft: '[', BracketRight: ']', Minus: '-', Equal: '=', Backquote: '`', CapsLock: 'Caps', Backspace: 'Delete' }[code] || code.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ').replace(/^(Shift|Alt)(Left|Right)$/, '$1'); }
   fire(n, e) { this.on[n]?.(e); }
   /** The letter on the key that was pressed, on any layout. */
   letter(e) { return /^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : e.code.replace(/^Key/, ''); }
@@ -51,8 +58,8 @@ export class Input {
   pick() { const l = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected !== false), busy = g => g.buttons.some(b => b.pressed) || Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > .3, live = l.filter(busy); if (live.length) this.gi = (live.find(g => g.index === this.gi) || live.find(g => g.mapping === 'standard') || live[0]).index; return l.find(g => g.index === this.gi) || l.find(g => g.mapping === 'standard'); }
   poll(dt) {
     if (this.touch && this.knob) this.knob.style.transform = `translate(${this.sx * 40}px,${-this.sy * 40}px)`;
-    const h = (...a) => a.some(c => this.k.has(c)); let x = (h('KeyD', 'ArrowRight') ? 1 : 0) - (h('KeyA', 'ArrowLeft') ? 1 : 0), y = (h('KeyW', 'ArrowUp') ? 1 : 0) - (h('KeyS', 'ArrowDown') ? 1 : 0); if (h('KeyQ')) { const l = Math.hypot(x, y) || 1; x *= WALK / l; y *= WALK / l; } if (this.sx || this.sy) [x, y] = shape(this.sx, this.sy, .1, 1.2);
-    let j = h('Space', 'M0') || this.tj, s = h('ShiftLeft', 'ShiftRight', 'KeyC', 'M2') || this.ts; const p = this.gp = this.pick();
+    const B = this.by, h = (...a) => a.some(c => this.k.has(c)); let x = (h(...B.right) ? 1 : 0) - (h(...B.left) ? 1 : 0), y = (h(...B.up) ? 1 : 0) - (h(...B.down) ? 1 : 0); if (h(...B.walk)) { const l = Math.hypot(x, y) || 1; x *= WALK / l; y *= WALK / l; } if (this.sx || this.sy) [x, y] = shape(this.sx, this.sy, .1, 1.2);
+    let j = h(...B.jump, 'M0') || this.tj, s = h(...B.slide, 'M2') || this.ts; const p = this.gp = this.pick();
     if (p) {
       const std = p.mapping === 'standard', b = i => !!p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > .35), edge = (i, f) => { const v = b(i); if (v && !this.gb[i]) { this.pad = true; f(); } this.gb[i] = v; };
       let [gx, gy] = shape(p.axes[0] || 0, p.axes[1] || 0); if (std) { const u = b(15) - b(14), v = b(13) - b(12); if (u || v) { const l = Math.hypot(u, v); gx = u / l; gy = v / l; } } if (gx || gy) { x = gx; y = -gy; this.pad = true; }

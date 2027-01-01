@@ -76,7 +76,7 @@ export function buildLevel() {
   box(-3.6, -.4, -58.9, 3, 1.75, 2); // a step for the slower line
   line([0, 1, -3], [px(-9), 1, -9], 4); line([px(-12), 1.5, -12], [px(-16.6), 1.3, -16.6], 3, .8);
   line([px(-28), .75, -28.5], [px(-38), .75, -38.5], 6); line([px(-42), 1.3, -41.6], [px(-47.4), 1.3, -47.4], 5, 1.3); line([1.2, 2.4, -53], [0, 4.4, -61], 4);
-  hint(8, -8, 'Hold forward. You vault on your own.'); hint(-20, -36, 'Shift: slide under the trunk'); hint(-36, -50, 'Space: jump. Press it again in the air to flip.'); hint(-50, -62, 'Jump at the wall. You will grab the edge.');
+  hint(8, -8, 'Hold forward. You vault on your own.'); hint(-64, -72, 'Red bands swing. Time it, or go under with Shift.', -99, 6); hint(-274.5, -279, 'Under it with Shift. The sun is right behind.', 27); hint(-174, -190, 'Red bands swing. Time it, or go under with Shift.', 5); hint(-20, -36, 'Shift: slide under the trunk'); hint(-36, -50, 'Space: jump. Press it again in the air to flip.'); hint(-50, -62, 'Jump at the wall. You will grab the edge.');
 
   // 2. The Old Giant ------------------------------------------------------------------------------
   check('The Old Giant', 0, 3, -66, Math.PI, 9);
@@ -168,5 +168,19 @@ export function buildLevel() {
   /** Stones on the river: each one starts to go a moment after she lands on it, and the ones behind her go anyway. */
   L.sink = (dt, p, hit) => { L.sinks.forEach((s, i) => { const on = p.state === 'ground' && p.p.y < s.y1 + .3 && p.p.y > s.y1 - .3 && Math.hypot(p.p.x - s.x, p.p.z - s.z) < 2.1; if (on && s.t < 0) { s.t = 0; hit?.(s, 'crack'); for (let k = 0; k < i; k++) if (L.sinks[k].t < 0) L.sinks[k].t = .9; } if (s.t < 0) return; s.t += dt; if (s.t > 1.4 && s.y1 > -17) { if (!s.vy) hit?.(s, 'go'); s.vy = Math.min(5, s.vy + 1.3 * dt); const d = s.vy * dt; s.y -= d; s.y0 -= d; s.y1 -= d; if (on) p.p.y -= d; } }); };
   L.unsink = () => L.sinks.forEach(s => { const d = s.top - s.y1; s.y += d; s.y0 += d; s.y1 = s.top; s.t = -1; s.vy = 0; });
+  // Swinging logs. Somebody did not want the sun to leave. Each hangs level on two ropes, low enough to hit her standing and high enough to slide under
+  const RAM = { len: 4.4, r: .42, low: 1.35 }; L.ramT = 0;
+  L.rams = [[0, -70.5, 3.5, 0], [0, -179.6, 3.0, .4], [0, -189.4, 3.0, 2.3], [0, -277.7, 3.2, 1.2, 3.5, 2.3]].map(([x, z, T, ph, w = 3.75, amp = 2.55, half = .95]) => { // the last one guards the idol. Not on the stairs: she cannot slide uphill there
+    const y = W.support(x, z, 40).y + RAM.low; for (const s of [-1, 1]) box(x + s * w, Math.min(H(x + s * w, z), y) - .6, z, .42, y + RAM.len - Math.min(H(x + s * w, z), y) + .9, .42, { kind: 'post', nograb: true, nocam: true }); return { x, z, y, T, ph, w, amp, half, len: RAM.len, lx: x, ly: y, a: 0, side: 0, near: 9 }; });
+  /** Where log r is at time t: offset to the side, height, rope angle. */
+  L.ramAt = (r, t, o) => { const s = r.amp * Math.sin(t / r.T * Math.PI * 2 + r.ph); o.a = Math.asin(s / r.len); o.half = r.half; o.lx = r.x + s; o.ly = r.y + r.len * (1 - Math.cos(o.a)); return o; };
+  /** Would it touch somebody h tall at x, y, dz away from it? */
+  L.ramHits = (q, x, y, dz, h) => { const dx = Math.max(0, Math.abs(x - q.lx) - (q.half || .95)), dy = Math.max(0, q.ly - (y + h - .3), y + .3 - q.ly); return dx * dx + dy * dy + dz * dz < (RAM.r + .24) ** 2; };
+  L.ram = (dt, p, on) => {
+    L.ramT += dt; for (const r of L.rams) {
+      const was = r.lx; L.ramAt(r, L.ramT, r); const dir = Math.sign(r.lx - was) || 1, dz = p.p.z - r.z; if ((was - r.x) * (r.lx - r.x) < 0 && Math.abs(dz) < 16) on?.('pass', r);
+      const free = ['ground', 'air', 'slide'].includes(p.state), h = p.state === 'slide' || p.low ? .82 : 1.68; if (free && !p.dead && !(p.hurt > 0) && Math.abs(dz) < .8 && L.ramHits(r, p.p.x, p.p.y, dz, h)) { p.knock(dir, Math.sign(dz) * .35 || .35); r.near = 9; on?.('hit', r); }
+      const side = Math.sign(dz); if (side && r.side && side !== r.side && Math.abs(dz) < 1 && free && !(p.hurt > 0) && side < 0 && Math.abs(p.p.x - r.lx) < 1.9 && p.p.y < r.y + 1) on?.('close', r); r.side = side;
+    } };
   L.bound = bound; L.heading = heading(L); return L;
 }

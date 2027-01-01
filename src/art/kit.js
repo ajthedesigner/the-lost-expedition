@@ -54,6 +54,15 @@ const UPV = new V3(0, 1, 0); await Promise.all([MS.ready, ME.ready]);
 export function tidy(g) { if (!g.index || g.userData.tidy) return g; const ix = new Uint32Array(g.index.array), n = g.attributes.position.count, [map, uniq] = ME.reorderMesh(ix, true, true); for (const k in g.attributes) { const a = g.attributes[k], z = a.itemSize, o = new a.array.constructor(uniq * z); for (let i = 0; i < n; i++) { const j = map[i]; if (j === 0xffffffff) continue; for (let c = 0; c < z; c++) o[j * z + c] = a.array[i * z + c]; } g.setAttribute(k, new THREE.BufferAttribute(o, z, a.normalized)); } g.setIndex(new THREE.BufferAttribute(uniq < 65536 ? new Uint16Array(ix) : ix, 1)); g.userData.tidy = true; return g; }
 /** meshoptimizer: the same vertices with fewer triangles, for far away. */
 export function simpler(g, ratio, err = .03) { const p = g.attributes.position.array, ix = new Uint32Array(g.index ? g.index.array : Array.from({ length: p.length / 3 }, (_, i) => i)), [o] = MS.simplify(ix, new Float32Array(p), 3, Math.floor(ix.length * ratio / 3) * 3, err, ['LockBorder']), q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new THREE.BufferAttribute(new Uint32Array(o), 1)); q.userData.tidy = true; return q; }
+/** Pieces of a group that share a material and never move against each other become one mesh: same picture, one draw call each instead of many. */
+export function fuse(group) {
+  const by = new Map(); for (const m of group.children) if (m.isMesh && !m.isInstancedMesh && m.visible) { const k = m.material.uuid + m.castShadow + m.receiveShadow; by.has(k) ? by.get(k).push(m) : by.set(k, [m]); }
+  for (const l of by.values()) {
+    if (l.length < 2) continue; const names = new Map(); for (const m of l) for (const [k, a] of Object.entries(m.geometry.attributes)) if (k !== 'uv') names.set(k, a.itemSize);
+    const g = mergeGeometries(l.map(m => { m.updateMatrix(); const g = m.geometry.clone().applyMatrix4(m.matrix), n = g.attributes.position.count; g.deleteAttribute('uv'); g.userData = {}; if (!g.index) g.setIndex(Array.from({ length: n }, (_, i) => i)); for (const [k, z] of names) if (!g.attributes[k]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * z).fill(k === 'color' ? 1 : 0), z)); return g; }));
+    const q = new THREE.Mesh(g, l[0].material); q.castShadow = l[0].castShadow; q.receiveShadow = l[0].receiveShadow; group.remove(...l); group.add(q);
+  } return group;
+}
 export const LODS = [];
 /** Runs a few times a second: thin out, swap to the light mesh, stop casting, then vanish into the mist. */
 /** Phones get the light versions sooner: their screens are small and their chips are too. */

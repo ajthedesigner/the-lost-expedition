@@ -128,6 +128,8 @@ Medals: gold 60 s, silver 78 s, bronze 115 s. Zone splits and a gold spark show 
 6. **Way out**: the temple wakes. Zipline over the whole gorge to the dock.
 7. **Drowned Shrine**: four sinking stones over the river, then the sun door the idol came from.
 
+**Dangers.** Red is the colour of what hits. Four swinging logs (`L.rams` in `src/level.js`, drawn by `src/art/rams.js`): one before the Old Giant to learn on, two on the causeway, one in front of the idol. A log hangs 0.93 m above the ground at its lowest: sliding (0.82 m) always fits, standing is hit about 4 times in 10. A hit costs Flow and about a second, never the run. Put logs on flat ground only: she cannot slide up stairs. After the idol, every 1.7 s a rock is aimed at where she stands on the river (`Fall` in `src/story.js`); a red ring gives 1.3 s of warning.
+
 Side routes hide five jade masks. Sun seeds mark the fast line. Falling costs time, never progress.
 
 ## How a frame is made (`src/post.js`)

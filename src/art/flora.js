@@ -38,19 +38,25 @@ export function buildFlora(scene, L, quality = 1) {
     } scene.add(dk.mesh(M.leafy)); scatter(scene, fern(77, 8), M.plant, tuft); }
   const vars = [1, 2, 3].map(i => trunkKit(1, -2, 42, i * 77, { flare: 1.5, lean: 2.2, sides: 13, ref: 2 }).geo()), tb = [[], [], []];
   L.deco.forEach((d, i) => tb[i % 3].push({ x: d.x, y: d.y, z: d.z, sx: d.r, sz: d.r, sy: 1, ry: 0, c: C('#ffffff').multiplyScalar(.8 + R() * .3) }));
-  tb.forEach((l, i) => scatter(scene, vars[i], M.trunk, l, { cast: true, chunk: 48, low: true, swap: 26 }));
 
   // --- canopy -------------------------------------------------------------------------------------
   const pf = [puff(5, [0]), puff(6, [0, 1]), puff(9, [1, 1, 0])], pl = [puff(5, [0], 13, .95), puff(6, [0, 1], 13, .95), puff(9, [1, 0], 13, .95)], PF = { cast: true, thin: [60, 150, .6], swap: 24 }, cl = [[], [], []], tint = () => C('#ffffff').multiplyScalar(.78 + R() * .4);
   const crown = (x, y, z, r, num, open = false) => { for (let i = 0; i < num; i++) { const a = R() * TAU, q = Math.sqrt(R()) * r, px = x + K(a) * q, pz = z + S(a) * q; if (open && Math.abs(px - pathX(pz)) < 7 && y < 33) continue; const s = 2.6 + R() * 2.6; cl[Math.floor(R() * 3)].push({ x: px, y: y + R() * 5 - q * .28, z: pz, s, sy: s * .72, ry: R() * TAU, c: tint() }); } };
-  L.deco.forEach(d => crown(d.x, d.y + 21 + R() * 7, d.z, 8.5, 8, true)); L.trunks.forEach(t => crown(t.x, 29, t.z, 10, 15, false));
+  const R2 = rng(4451), cap = (x, y, z, r) => { for (let i = 0; i < 3; i++) { const a = R2() * TAU, s = 2.3 + R2() * 1.3; cl[Math.floor(R2() * 3)].push({ x: x + K(a) * r, y: y - .4 + R2() * .8, z: z + S(a) * r, s, sy: s * .62, top: 1, ry: R2() * TAU, c: C('#ffffff').multiplyScalar(.8 + R2() * .35) }); } };
+  L.deco.forEach((d, i) => { const y = d.y + 21 + R() * 7; tb[i % 3][Math.floor(i / 3)].sy = (y + 1.6 - d.y) / 40; cap(d.x, y + 1.6, d.z, .9); crown(d.x, y, d.z, 8.5, 8, true); }); // every trunk ends inside its own leaves L.trunks.forEach(t => crown(t.x, 29, t.z, 10, 15, false));
   // understorey masses on the banks close the view at eye level
   for (let i = 0; i < 1500; i++) { const z = 30 - R() * 335, x = (R() - .5) * 110, d = Math.abs(x - pathX(z)); if (d < 13.5 + R() * 3 || gorge(x, z) > .02 || (z < -196 && z > -227 && x > -17) || (z < -236 && d < 17)) continue; const y = height(x, z), s = .9 + R() * 1.9; cl[Math.floor(R() * 3)].push({ x, y: y + s * .3, z, s, sy: s * (.7 + R() * .4), ry: R() * TAU, c: tint() }); }
   // the far bank and the hills round the temple
   for (let i = 0; i < 2300; i++) { const z = -165 - R() * 170, x = R() < .62 ? 48 + R() * 52 : -20 - R() * 40, y = height(x, z); if (y < -8) continue; const s = 2 + R() * 3.8; cl[Math.floor(R() * 3)].push({ x, y: y + s * .15, z, s, sy: s * (.6 + R() * .35), ry: R() * TAU, c: tint() }); }
+  // and the far side of the river, first thing in sight from the giant tree: trees standing in deep bush
+  for (let i = 0; i < 1050; i++) { const z = -70 - R2() * 112, x = 46 + R2() * 54, y = height(x, z); if (y < -7 || solid(x, z, y, .6)) continue; const s = 1.7 + R2() * 3.4; cl[Math.floor(R2() * 3)].push({ x, y: y + s * .12, z, s, sy: s * (.55 + R2() * .35), ry: R2() * TAU, c: C('#ffffff').multiplyScalar(.74 + R2() * .42) }); }
+  for (let i = 0; i < 46; i++) { const z = -76 - R2() * 108, x = 51 + R2() * 46, y = height(x, z); if (y < -2) continue; const h = 11 + R2() * 11; tb[i % 3].push({ x, y, z, sx: .6 + R2() * .5, sz: .6 + R2() * .5, sy: h / 40, ry: 0, c: C('#ffffff').multiplyScalar(.8 + R2() * .3) }); for (let j = 0; j < 7; j++) { const a = R2() * TAU, q = Math.sqrt(R2()) * 4.6, s = 2.4 + R2() * 2.2; cl[Math.floor(R2() * 3)].push({ x: x + K(a) * q, y: y + h - .6 + R2() * 2.4 - q * .3, z: z + S(a) * q, s, top: +(j < 3), sy: s * .66, ry: R2() * TAU, c: C('#ffffff').multiplyScalar(.8 + R2() * .35) }); } }
+  tb.forEach((l, i) => scatter(scene, vars[i], M.trunk, l, { cast: true, chunk: 48, low: true, swap: 26 }));
   // drapes on the gorge and river cliffs
   for (let i = 0; i < 1500; i++) { const z = -106 - R() * 215, x = -42 + R() * 110, y = height(x, z); W.slope(x, z, n); if (n.y > .62 || y < -11.5 || solid(x, z, y, 1)) continue; const s = .8 + R() * 1.5; cl[Math.floor(R() * 3)].push({ x: x + n.x * .3, y, z: z + n.z * .3, s, sy: s * 1.1, ry: R() * TAU, c: tint() }); }
+  const over = cl.flat().filter(q => q.z < 12 && q.z > -110 && q.y - height(q.x, q.z) > 13 && Math.abs(q.x - pathX(q.z)) < 17);
   if (L.leafy) cl.forEach((l, i) => cl[i] = l.filter(L.leafy)); // nothing grows in the falls
+  cl.forEach(l => l.sort((a, b) => (b.top || 0) - (a.top || 0))); // far away the last ones in the list are left out: never the leaves that cover a trunk's end
   pf.forEach((g, i) => scatter(scene, g, M.leaf, cl[i], { ...PF, low: pl[i] }));
 
   // --- ground cover -------------------------------------------------------------------------------
@@ -92,7 +98,7 @@ export function buildFlora(scene, L, quality = 1) {
   for (const b of L.boxes) if (b.climb) { const w = b.hx * 2 - .4, lo = Math.max(b.climb[0], height(b.x, b.z + b.hz + .6)); for (let i = 0; i < w * 15; i++) { const x = b.x - w / 2 + R() * w, y = lerp(lo + 1.2, b.y1 + .05, Math.pow(R(), .8)); hang[Math.floor(R() * 3)].push({ x, y, z: b.z + b.hz + .05 + R() * .1, s: .9 + R() * .4, ry: R() * TAU, c: tint() }); } for (let i = 0; i < w * 5; i++) bloom.push({ x: b.x - w / 2 + R() * w, y: lerp(lo + .5, b.y1 - .1, R()), z: b.z + b.hz + .06, s: .9 + R() * .6, rx: 1.2, ry: 0, rz: R() - .5 }); }
   scatter(scene, mg, M.petal, bloom);
   // loose vines over the course and down the walls
-  for (let i = 0; i < 170; i++) { const z = 10 - R() * 118, sd = R() < .5 ? -1 : 1, x = pathX(z) + sd * (z < -80 ? 6.5 + R() * 9 : R() * 14); hang[Math.floor(R() * 3)].push({ x, y: height(x, z) + 13 + R() * 11, z, s: 1.5 + R() * 1.9, ry: R() * TAU, c: tint() }); }
+  for (let i = 0; i < 170; i++) { const z = 10 - R() * 118, sd = R() < .5 ? -1 : 1, x = pathX(z) + sd * (z < -80 ? 6.5 + R() * 9 : R() * 14); const l = hang[Math.floor(R() * 3)], h = R(), s = 1.5 + R() * 1.9, ry = R() * TAU, c = tint(), q = over[Math.floor(h * over.length)]; if (q) l.push({ x: q.x + (x - pathX(z)) * .08, y: q.y + .1, z: q.z + sd * h, s: s * 1.35, ry, c }); }
   for (const b of L.boxes) if (['wall', 'cliff', 'slab', 'temple'].includes(b.kind) && !b.climb) for (let i = 0; i < (b.hx + b.hz) * (b.kind === 'temple' ? .5 : 1.1); i++) { const s = Math.floor(R() * 4), u = R() * 2 - 1, lx = s < 2 ? (s ? -1 : 1) * (b.hx + .05) : u * b.hx, lz = s < 2 ? u * b.hz : (s === 2 ? 1 : -1) * (b.hz + .05); if (b.kind === 'temple' && Math.abs(lx) < 3 && s === 2) continue; hang[Math.floor(R() * 3)].push({ x: b.x + lx * b.cos + lz * b.sin, y: b.y1 + .03, z: b.z - lx * b.sin + lz * b.cos, s: .5 + R() * .6, ry: R() * TAU, c: tint() }); }
   st.forEach((g, i) => scatter(scene, g, M.leaf, hang[i], { cast: true, far: 130, thin: [40, 120, .5] }));
 }

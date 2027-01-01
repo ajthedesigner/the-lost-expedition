@@ -7,8 +7,8 @@ const C = h => new THREE.Color(h), A = (a, b, c) => new THREE.Vector3(a, b, c);
 const mood = (sun, sp, sky, gnd, hp, env, mist, dens, vol, lo, hi, con, sat, exp) => ({ sun: C(sun), sky: C(sky), gnd: C(gnd), mist: C(mist), lo: A(...lo), hi: A(...hi), n: [sp, hp, env, dens, vol, con, sat, exp] });
 export const MOODS = {
   floor:  mood('#ffd9a4', 10.5, '#8fb7a4', '#4f5a26', .62, .74, '#7f9c8c', .0082, .0128, [.90, 1.03, 1.02], [1.06, 1.01, .90], 1.10, 1.06, 1.03), // deep green shade, gold shafts
-  giant:  mood('#ffcf90', 11.0, '#a9c08e', '#6b5a2a', .66, .74, '#a3a784', .0076, .0120, [.93, 1.02, .97], [1.08, 1.0, .86], 1.09, 1.07, 1.03), // warm light high in the leaves
-  gorge:  mood('#fff0d2', 9.2, '#a8d0e4', '#4b6f6c', .78, .92, '#a9c6cc', .0052, .0062, [.88, 1.01, 1.09], [1.03, 1.01, .95], 1.07, 1.04, 1.0), // open, wet and blue
+  giant:  mood('#ffcf90', 11.0, '#a9c08e', '#6b5a2a', .66, .74, '#8f9a7c', .0060, .0074, [.93, 1.02, .97], [1.08, 1.0, .86], 1.09, 1.07, 1.03), // warm light high in the leaves
+  gorge:  mood('#fff0d2', 9.2, '#a8d0e4', '#4b6f6c', .78, .92, '#8fb2bf', .0042, .0036, [.88, 1.01, 1.09], [1.03, 1.01, .95], 1.07, 1.04, 1.0), // open, wet and blue
   cause:  mood('#ffe0b0', 9.4, '#9fc0b8', '#5c5f3c', .64, .80, '#9db3a4', .0062, .0074, [.90, 1.0, 1.04], [1.05, 1.0, .92], 1.12, 1.0, .99), // cold stone, hard shadow
   court:  mood('#ffcb82', 10.8, '#e0c090', '#8a5f2c', .88, .98, '#dcb884', .0048, .0056, [.98, .98, .95], [1.08, 1.0, .84], 1.06, 1.08, 1.02), // honey
   escape: mood('#ffb274', 9.6, '#c39a78', '#5a3a26', .76, .82, '#ab8c70', .0068, .0066, [.98, .95, .98], [1.07, .985, .86], 1.13, 1.0, .99), // dust and fire

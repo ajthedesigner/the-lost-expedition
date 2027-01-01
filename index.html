@@ -40,13 +40,13 @@
 <main id="title" class="screen">
   <h1><span>The Lost</span> <span>Expedition</span></h1>
   <p class="pitch">Someone came this way before you and never came back. Follow the macaw, and carry the sun home.</p>
-  <div class="menu"><button class="go" id="play">Begin</button><button id="trial">Time trial</button><button class="set">Settings</button></div>
+  <div class="menu"><button id="cont" hidden>Continue</button><button class="go" id="play">Begin</button><button id="trial">Time trial</button><button class="set">Settings</button></div>
   <dl class="keys">
-    <div><dt>Move</dt><dd><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd></dd></div>
-    <div><dt>Jump, let go, kick off</dt><dd><kbd>Space</kbd></dd></div>
-    <div><dt>Slide, drop</dt><dd><kbd>Shift</kbd></dd></div>
-    <div><dt>Flip</dt><dd><kbd>Space</kbd> in the air</dd></div>
-    <div><dt>Dive roll</dt><dd><kbd>Shift</kbd> in the air</dd></div>
+    <div><dt>Move</dt><dd><kbd data-a="up">W</kbd><kbd data-a="left">A</kbd><kbd data-a="down">S</kbd><kbd data-a="right">D</kbd></dd></div>
+    <div><dt>Jump, let go, kick off</dt><dd><kbd data-a="jump">Space</kbd></dd></div>
+    <div><dt>Slide, drop</dt><dd><kbd data-a="slide">Shift</kbd></dd></div>
+    <div><dt>Flip</dt><dd><kbd data-a="jump">Space</kbd> in the air</dd></div>
+    <div><dt>Dive roll</dt><dd><kbd data-a="slide">Shift</kbd> in the air</dd></div>
   </dl>
   <p class="thumbs">Left thumb runs. Right thumb looks. Two buttons do the rest. Press Jump again in the air to flip.</p>
   <p class="best" id="best"></p>
@@ -73,24 +73,33 @@
     <div class="opt"><label for="s-follow">Camera follow</label><input type="range" id="s-follow" min="0" max="2" step="1"><output for="s-follow"></output></div>
     <div class="opt"><span id="l-invert">Invert up and down</span><button id="s-invert" role="switch" aria-checked="true" aria-labelledby="l-invert"></button></div>
     <div class="opt"><span id="l-rumble">Rumble</span><button id="s-rumble" role="switch" aria-checked="true" aria-labelledby="l-rumble"></button></div>
+    <div class="opt"><span id="l-motion">Camera shake and story shots</span><button id="s-motion" role="switch" aria-checked="true" aria-labelledby="l-motion"></button></div>
+    <div class="opt"><label for="s-music">Music</label><input type="range" id="s-music" min="0" max="1" step="0.1"><output for="s-music"></output></div>
+    <div class="opt"><label for="s-effects">Effects and jungle</label><input type="range" id="s-effects" min="0" max="1" step="0.1"><output for="s-effects"></output></div>
     <div class="opt"><span id="l-sound">Sound</span><button id="s-sound" role="switch" aria-checked="true" aria-labelledby="l-sound"></button></div>
   </div>
+  <section class="remap" aria-labelledby="keys-h"><h3 id="keys-h">Change the keys</h3><div id="s-keys"></div><div class="foot"><button id="s-keys-reset">Put them back</button><p id="s-key-note" role="status"></p></div></section>
   <table class="how">
     <thead><tr><th scope="col">Controls</th><th scope="col" class="kb">Keyboard and mouse</th><th scope="col" class="gp">Gamepad</th><th scope="col" class="th">Touch</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Move</th><td class="kb"><kbd data-k="KeyW">W</kbd><kbd data-k="KeyA">A</kbd><kbd data-k="KeyS">S</kbd><kbd data-k="KeyD">D</kbd> or arrows</td><td class="gp">Left stick</td><td class="th">Left thumb, anywhere</td></tr>
-      <tr><th scope="row">Walk, stop at edges</th><td class="kb">Hold <kbd data-k="KeyQ">Q</kbd></td><td class="gp">Stick half way</td><td class="th">Thumb half way</td></tr>
+      <tr><th scope="row">Move</th><td class="kb"><kbd data-a="up">W</kbd><kbd data-a="left">A</kbd><kbd data-a="down">S</kbd><kbd data-a="right">D</kbd> or arrows</td><td class="gp">Left stick</td><td class="th">Left thumb, anywhere</td></tr>
+      <tr><th scope="row">Walk, stop at edges</th><td class="kb">Hold <kbd data-a="walk">Q</kbd></td><td class="gp">Stick half way</td><td class="th">Thumb half way</td></tr>
       <tr><th scope="row">Look</th><td class="kb">Mouse</td><td class="gp">Right stick</td><td class="th">Right thumb</td></tr>
-      <tr><th scope="row">Turn the view forward</th><td class="kb"><kbd data-k="KeyF">F</kbd></td><td class="gp"><kbd>LB</kbd> or press right stick</td><td class="th">Double tap</td></tr>
-      <tr><th scope="row">Jump, let go, kick off</th><td class="kb"><kbd>Space</kbd> or click</td><td class="gp"><kbd>A</kbd></td><td class="th"><kbd>Jump</kbd></td></tr>
+      <tr><th scope="row">Turn the view forward</th><td class="kb"><kbd data-a="view">F</kbd></td><td class="gp"><kbd>LB</kbd> or press right stick</td><td class="th">Double tap</td></tr>
+      <tr><th scope="row">Jump, let go, kick off</th><td class="kb"><kbd data-a="jump">Space</kbd> or click</td><td class="gp"><kbd>A</kbd></td><td class="th"><kbd>Jump</kbd></td></tr>
       <tr><th scope="row">Flip</th><td class="kb">Jump again in the air</td><td class="gp"><kbd>A</kbd> in the air</td><td class="th">Jump in the air</td></tr>
-      <tr><th scope="row">Slide, drop, dive</th><td class="kb"><kbd>Shift</kbd> or <kbd data-k="KeyC">C</kbd></td><td class="gp"><kbd>B</kbd> or <kbd>RT</kbd></td><td class="th"><kbd>Slide</kbd></td></tr>
-      <tr><th scope="row">Back to checkpoint</th><td class="kb"><kbd>R</kbd></td><td class="gp"><kbd>Y</kbd></td><td class="th">Pause menu</td></tr>
+      <tr><th scope="row">Slide, drop, dive</th><td class="kb"><kbd data-a="slide">Shift</kbd><span id="alt-c"> or <kbd data-k="KeyC">C</kbd></span></td><td class="gp"><kbd>B</kbd> or <kbd>RT</kbd></td><td class="th"><kbd>Slide</kbd></td></tr>
+      <tr><th scope="row">Back to checkpoint</th><td class="kb"><span id="alt-r"><kbd>R</kbd> or </span>pause menu</td><td class="gp"><kbd>Y</kbd></td><td class="th">Pause menu</td></tr>
       <tr><th scope="row">Pause</th><td class="kb"><kbd>Esc</kbd></td><td class="gp"><kbd>Start</kbd></td><td class="th">Top of the screen</td></tr>
     </tbody>
   </table>
 </div>
 
+<div id="lost" class="screen" role="alertdialog" aria-labelledby="lost-h" aria-describedby="lost-t" hidden>
+  <h2 id="lost-h">Hold on</h2>
+  <p class="pitch" id="lost-t">Your device took the graphics away for a moment, so the jungle has to load again. An expedition carries on from its last checkpoint.</p>
+  <div class="menu"><button class="go" id="reload">Load it again</button></div>
+</div>
 <div id="load">
   <div class="sun"><svg viewBox="-60 -60 120 120" aria-hidden="true"><g class="rays"></g><circle r="38"/></svg></div>
   <div class="strip far"></div><div class="strip mid"></div>

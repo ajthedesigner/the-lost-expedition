@@ -18,7 +18,7 @@ export class Player {
   }
   reset(p, yaw) {
     this.p.copy(p); this.v.set(0, 0, 0); this.yaw = yaw; this.state = 'air'; this.t = 0; this.up.set(0, 1, 0); this.buf = this.sbuf = 0; this.coy = 0; this.apex = p.y; this.lock = 0;
-    this.crouch = false; this.roll = 0; this.hard = 0; this.ref = null; this.block = null; this.blockT = 0; this.kicks = 0; this.kickT = 9; this.turn = 0; this.skid = 0; this.idle = 0; this.glide = 0; this.home = null; this.aid = null; this.wallT = 0; this.zipped = p.x > 18 && p.y < -4; this.brake = 0; this.stunt = null; this.flipQ = 0; this.jy = p.y; this.move = null; this.surface = 'dirt'; this.dead = false; this.phase = 0; this.flow *= .4;
+    this.crouch = false; this.roll = 0; this.hard = 0; this.ref = null; this.block = null; this.blockT = 0; this.kicks = 0; this.kickT = 9; this.turn = 0; this.skid = 0; this.idle = 0; this.glide = 0; this.home = null; this.aid = null; this.wallT = 0; this.zipped = p.x > 18 && p.y < -4; this.brake = 0; this.stunt = null; this.flipQ = 0; this.jy = p.y; this.move = null; this.surface = 'dirt'; this.dead = false; this.phase = 0; this.flow *= .4; this.stun = false; this.hurt = 0;
   }
   get speed() { return Math.hypot(this.v.x, this.v.z); }
   get maxSpeed() { return T.run + this.flow * T.flowRun; }
@@ -36,17 +36,17 @@ export class Player {
   doStunt(kind, left = this.airTime()) { this.stunt = { kind, t: 0, T: clamp(left * .94, kind === 'dive' ? .3 : .38, kind === 'back' ? .72 : .82) }; this.emit('flip', { kind }); }
   /** Jump again in the air: somersault, or a backflip when standing still. Slide in the air: dive, and roll out of it. */
   airTrick(inp) {
-    if (inp.jumpPressed) this.flipQ = .14; else this.flipQ -= 1 / 120; if (this.stunt || this.t < .1 || this.cling) return; let left = this.airTime(); const ask = this.flipQ > 0;
+    if (inp.jumpPressed) this.flipQ = .14; else this.flipQ -= 1 / 120; if (this.stunt || this.stun || this.t < .1 || this.cling) return; let left = this.airTime(); const ask = this.flipQ > 0;
     // two quick taps cut the first jump short: the second gives back what was cut, up to the height of a full jump
     if (ask && left < .56 && this.t < .3 && this.jumped && this.cut && !this.kicks) { const v = Math.sqrt(Math.max(0, 2 * T.up * (this.jy + T.jump ** 2 / 2 / T.up - this.p.y))); if (v > this.v.y) { this.v.y = v; this.jumped = false; left = this.airTime(); } }
     if (ask && left > .37) { const back = this.speed < 2.5; this.doStunt(back ? 'back' : 'front', left); this.trick(back ? 'backflip' : 'somersault', 60); this.flipQ = 0; }
     else if (inp.slidePressed && left > .22 && this.speed > 4) { this.sbuf = 0; this.doStunt('dive', left); } // too low for that: it becomes a slide on landing
   }
-  set(state, extra) { this.aid = null; this.low = state === 'air' && this.state === 'slide'; if (state !== 'air') this.lastStunt = this.stunt, this.stunt = null; this.prev = this.state; this.state = state; this.t = 0; if (extra) Object.assign(this, extra); }
+  set(state, extra) { this.aid = null; if (state !== 'air') this.stun = false; this.low = state === 'air' && this.state === 'slide'; if (state !== 'air') this.lastStunt = this.stunt, this.stunt = null; this.prev = this.state; this.state = state; this.t = 0; if (extra) Object.assign(this, extra); }
 
   update(dt, inp) {
     if (this.dead) return;
-    this.t += dt; this.blockT -= dt; this.lock -= dt; this.comboT -= dt; if (this.comboT < 0) this.combo = 0;
+    this.t += dt; this.hurt -= dt; this.blockT -= dt; this.lock -= dt; this.comboT -= dt; if (this.comboT < 0) this.combo = 0;
     this.sbuf = inp.slidePressed ? T.slideBuffer : this.sbuf - dt; this.inp = inp;
     this.buf = inp.jumpPressed ? T.buffer : ['vault', 'mantle', 'exit'].includes(this.state) || this.hard > .12 ? this.buf : this.buf - dt; // a press during a move that cannot be broken off waits for its end
     const w = this.wish || (this.wish = V()); w.set(inp.wx, 0, inp.wz); this.mag = Math.min(1, w.length()); if (this.mag > .01) w.normalize(); else this.mag = 0;
@@ -73,6 +73,8 @@ export class Player {
     if (hit && this.W.height(p.x, p.z) - p.y > up) { p.x = ox; p.z = oz; } return hit;
   }
   inWater() { return this.W.height(this.p.x, this.p.z) < -13.9; }
+  /** Something heavy hits her: off her feet, sideways, with nothing to say about it until she lands. */
+  knock(x, z = 0, k = 6.2) { if (this.dead || this.hurt > 0) return; this.set('air', { kicks: 0, jumped: false, stun: true, hurt: 1.5, coy: 0, lock: .7, wallT: 0, glide: 0, home: null, roll: 0, skid: 0, buf: 0, sbuf: 0, flow: 0, combo: 0 }); this.low = false; this.v.set(x * k, 4.4, z * k); this.apex = this.p.y; this.emit('hit', { x, z }); }
   die(how) { if (this.dead) return; this.dead = true; this.flow = 0; this.combo = 0; this.emit('die', { how }); }
 
   face(x, z, k, dt) { if (x * x + z * z > 1e-4) this.yaw += angleDelta(this.yaw, Math.atan2(x, z)) * (1 - Math.exp(-k * dt)); }
@@ -255,7 +257,8 @@ export class Player {
     if (v.y <= 0 && this.p.y <= g.y + .02 && (g.shape || this.W.slope(this.p.x, this.p.z, this.gn).y > STEEP || this.p.y > oy - .01)) this.land(g); // wedged against a cliff counts as standing
   }
   land(g) {
-    const drop = this.apex - g.y, hit = -this.v.y; this.p.y = g.y; this.v.y = 0; this.on = g.shape; this.set('ground', { skid: 0, crouch: false }); this.stick(1 / 120); this.emit('land', { hit, drop });
+    const drop = this.apex - g.y, hit = -this.v.y, stun = this.stun; this.p.y = g.y; this.v.y = 0; this.on = g.shape; this.set('ground', { skid: 0, crouch: false }); this.stick(1 / 120); this.emit('land', { hit, drop });
+    if (stun) { this.stun = false; this.hard = .55; this.v.x *= .35; this.v.z *= .35; this.emit('hard'); return; }
     if (this.buf > 0) return; if (!this.mag && drop < T.rollDrop) { this.v.x *= .6; this.v.z *= .6; } // no stick on touching down: she plants it
     const st = this.lastStunt, dive = st?.kind === 'dive' && this.speed > 3.5, short = st && st.kind === 'front' && st.t < st.T * .72 && this.speed > 2; // out of a dive, or caught short of a full turn, she rolls
     if (dive || short || (drop > T.rollDrop && this.speed > 4.2 && this.mag)) { this.roll = .52; this.rollKind = dive ? 'dive' : st ? 'flip' : 'roll'; this.trick(dive ? 'dive roll' : 'roll', dive ? 80 : 60); this.emit('roll'); const k = this.speed > 3 ? Math.max(this.speed, 8.2) / this.speed : 1; this.v.x *= k; this.v.z *= k; }

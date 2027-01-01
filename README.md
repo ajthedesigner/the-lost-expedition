@@ -30,7 +30,9 @@ Then open <http://127.0.0.1:8000>. You need a browser with WebGL 2 and a reasona
 | Turn the view forward | F | LB | Double tap |
 | Back to checkpoint | R | Y | Pause menu |
 
-Vaults, mantles and ledge grabs happen on contact. **Marigold** marks what you can hold, **turquoise** marks walls you can run on, and the macaw shows the way.
+The keys can be changed in Settings.
+
+Vaults, mantles and ledge grabs happen on contact. **Marigold** marks what you can hold, **turquoise** marks walls you can run on, **red** marks what will hit you, and the macaw shows the way.
 
 ## What is in it
 
@@ -39,9 +41,11 @@ Vaults, mantles and ledge grabs happen on contact. **Marigold** marks what you c
 - **Flow**: chaining different moves raises your top speed, and in a time trial your score multiplier, up to x5. Standing still drains it.
 - **Seven zones**, each with its own light. Falling costs time, never progress.
 - **Wildlife**: monkeys that watch and then leave, birds that burst out of the leaves, dragonflies over the water.
-- **Side routes** hiding five jade masks.
+- **Dangers**: swinging logs to time or slide under, and rocks that fall where you stand while you cross the river.
+- **Side routes** hiding five jade masks, which chime and glow when you are close.
 - **The macaw** guides you all the way, then lands on Iko's shoulder once she has the Sun Idol.
-- **Settings** for look speed, camera follow, inverted view, rumble and sound, saved in your browser.
+- **Settings** for look speed, camera follow, inverted view, rumble, camera shake and story shots, and separate volumes for music and effects, saved in your browser.
+- **Continue**: an expedition is kept at every checkpoint, page and mask, so you can close the tab and carry on later.
 
 ## How it is made
 
@@ -80,7 +84,10 @@ node tools/fuzz.mjs     # random input, looking for broken states
 The ones that open a browser, such as `tools/input.mjs`, also need Google Chrome, and `playwright-core` installed somewhere. `PW` is that `node_modules` folder and `URL` is the running game:
 
 ```bash
-PW=/path/to/node_modules URL=http://127.0.0.1:8000/index.html node tools/input.mjs
+PW=/path/to/node_modules URL=http://127.0.0.1:8000/index.html node tools/input.mjs   # every way of playing
+PW=/path/to/node_modules URL=http://127.0.0.1:8000/index.html node tools/keep.mjs    # carrying on, lost graphics, damaged saves
+PW=/path/to/node_modules URL=http://127.0.0.1:8000/index.html node tools/hazards.mjs # logs, rocks, mask chime, changed keys
+PW=/path/to/node_modules URL=http://127.0.0.1:8000/index.html node tools/soak.mjs    # many runs in a row, looking for memory that grows
 ```
 
 ## Known limits
